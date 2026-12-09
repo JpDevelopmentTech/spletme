@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Bell, Check, Clock3, ShieldCheck, X } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsService } from "@/services/permissions";
+import { connectPermissionsStream } from "@/services/permissionsStream";
 import { viewerIsLabelUser, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { PermissionGrantKey, PermissionRequest } from "@/types/permissions.types";
 
@@ -24,8 +25,6 @@ const RESOURCE_LABELS: Record<string, string> = {
   customLabel: "Sello personalizado",
   all: "Catálogo",
 };
-
-const POLL_INTERVAL_MS = 10_000;
 
 function requesterDisplay(req: PermissionRequest): string {
   if (req.requesterName) return req.requesterName;
@@ -102,7 +101,7 @@ export function PermissionsNotificationsBell() {
         }
       }
     } catch {
-      /* silencioso en polling de fondo */
+      /* silencioso: se reintenta con el siguiente evento */
     }
   }, [isOwner, isLabel]);
 
@@ -112,11 +111,19 @@ export function PermissionsNotificationsBell() {
     return () => window.removeEventListener("focus", onFocus);
   }, [fetchNotifications]);
 
+  // Carga inicial; después las novedades llegan por el stream (sin polling).
   useEffect(() => {
     fetchNotifications();
-    const timer = window.setInterval(fetchNotifications, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
   }, [fetchNotifications, location.pathname]);
+
+  useEffect(() => {
+    if (!isOwner && !isLabel) return;
+    // onOpen sincroniza al (re)conectar por si se perdió algún evento mientras estaba caída.
+    return connectPermissionsStream({
+      onEvent: fetchNotifications,
+      onOpen: fetchNotifications,
+    });
+  }, [isOwner, isLabel, fetchNotifications]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
