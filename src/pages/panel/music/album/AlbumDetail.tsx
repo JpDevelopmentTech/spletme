@@ -14,15 +14,18 @@ import {
   TriangleAlert,
   Funnel,
   ChevronRight,
+  ShieldCheck,
   UserPlus,
   Users,
 } from "lucide-react";
+import { PermissionsModal } from "@/components/music/PermissionsModal";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useAlbums } from "@/hooks/useAlbums";
 import AlbumService from "@/services/albums";
 import SongService from "@/services/songs";
 import { accountingApi } from "@/services/accounting";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
-import { albumSplitCoverage, resolveIsOwner } from "@/utils/music.utils";
+import { albumSplitCoverage, resolveIsOwner, getSongLabels, songLabelCount } from "@/utils/music.utils";
 import { collaboratorColor } from "@/utils/collaborators.utils";
 import LocalStorageService from "@/services/localstorage";
 import {
@@ -35,6 +38,7 @@ import { DetailHeader } from "@/components/music/DetailHeader";
 import { DetailTabs, type DetailTab } from "@/components/music/DetailTabs";
 import { MoneyWaterfall } from "@/components/music/MoneyWaterfall";
 import { MyShareCard } from "@/components/music/MyShareCard";
+import { SongLabelsBadge } from "@/components/music/SongLabelsBadge";
 import { MetricConsole, type MetricChannel } from "@/components/ui/MetricConsole";
 import { DetailSkeleton } from "@/components/music/DetailSkeleton";
 import Platforms from "../song/components/platforms";
@@ -42,7 +46,7 @@ import Performance from "../song/components/performance";
 import AlbumOwnerSplitModal from "./components/AlbumOwnerSplitModal";
 import { InviteAlbumCollaboratorModal } from "./components/InviteAlbumCollaboratorModal";
 import BulkCollaboratorSplitModal from "@/components/splits/BulkCollaboratorSplitModal";
-import { viewerOwnsSong } from "@/utils/ownerVisibility";
+import { viewerOwnsSong, viewerIsLabelUser } from "@/utils/ownerVisibility";
 import AlbumExtraordinaryCosts from "./components/AlbumExtraordinaryCosts";
 import type { Album, AlbumTrack } from "@/models/album";
 import type { AlbumItem } from "@/types/music.types";
@@ -73,6 +77,7 @@ export default function AlbumDetail() {
   const [splitModalOpen, setSplitModalOpen] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [collabSplitOpen, setCollabSplitOpen] = useState(false);
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
 
   const currentUser = LocalStorageService.getItem("user");
   /**
@@ -83,6 +88,28 @@ export default function AlbumDetail() {
   const isOwnerUser = useMemo(
     () => resolveIsOwner(album?.tracks?.[0], currentUser),
     [album, currentUser],
+  );
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const albumPerms = album as
+    | (Album & {
+        canEditSplits?: boolean;
+        canInviteCollaborators?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: {
+          canEditSplits?: boolean;
+          canInviteCollaborators?: boolean;
+          canManagePermissions?: boolean;
+        };
+      })
+    | null;
+  const canLabelEditSplits = Boolean(
+    albumPerms?.canEditSplits ?? albumPerms?.permissions?.canEditSplits,
+  );
+  const canLabelInvite = Boolean(
+    albumPerms?.canInviteCollaborators ?? albumPerms?.permissions?.canInviteCollaborators,
+  );
+  const canLabelManagePermissions = Boolean(
+    albumPerms?.canManagePermissions ?? albumPerms?.permissions?.canManagePermissions,
   );
   const [onlyWithoutSplit, setOnlyWithoutSplit] = useState(false);
   const [monthly, setMonthly] = useState<MonthlyMetric[]>([]);
@@ -407,7 +434,45 @@ export default function AlbumDetail() {
                   Split de colaborador
                 </button>
               )}
-              {isOwnerUser && (
+              {(isOwnerUser || (isLabelAccount && canLabelManagePermissions)) && (
+                <button
+                  onClick={() => setPermissionsOpen(true)}
+                  className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.12]"
+                >
+                  <ShieldCheck className="h-[15px] w-[15px] text-[#FF8A3D]" />
+                  Permisos
+                </button>
+              )}
+              {isLabelAccount &&
+                !isOwnerUser &&
+                (!canLabelEditSplits || !canLabelInvite || !canLabelManagePermissions) &&
+                upc && (
+                  <RequestPermissionsMenu
+                    resourceType="album"
+                    resourceId={upc}
+                    options={[
+                      {
+                        grant: "canEditSplits",
+                        label: "Editar splits",
+                        description: "Modificar porcentajes del reparto",
+                        granted: canLabelEditSplits,
+                      },
+                      {
+                        grant: "canInviteCollaborators",
+                        label: "Invitar colaboradores",
+                        description: "Sumar participantes al álbum",
+                        granted: canLabelInvite,
+                      },
+                      {
+                        grant: "canManagePermissions",
+                        label: "Gestionar permisos",
+                        description: "Configurar accesos de colaboradores",
+                        granted: canLabelManagePermissions,
+                      },
+                    ]}
+                  />
+                )}
+              {(isOwnerUser || (isLabelAccount && canLabelInvite)) && (
                 <button
                   onClick={() => setInviteModalOpen(true)}
                   disabled={coverage.total === 0}
@@ -503,6 +568,15 @@ export default function AlbumDetail() {
           />
         )}
       </div>
+
+      {permissionsOpen && (
+        <PermissionsModal
+          resourceType="album"
+          resourceId={album.upc}
+          title={album.albumTitle}
+          onClose={() => setPermissionsOpen(false)}
+        />
+      )}
 
       {inviteModalOpen && (
         <InviteAlbumCollaboratorModal
@@ -676,6 +750,10 @@ function TracksTable({
                       </span>
                     </span>
                   )}
+                </span>
+
+                <span className="w-[56px] flex-shrink-0">
+                  <SongLabelsBadge labels={getSongLabels(track)} count={songLabelCount(track)} />
                 </span>
 
                 <span className="hidden w-[100px] flex-shrink-0 items-center gap-1.5 md:flex">

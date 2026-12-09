@@ -119,7 +119,7 @@ class AlbumService {
   }
 
   /**
-   * Invita a alguien a colaborar en TODAS las pistas del álbum.
+   * Invita a alguien a colaborar en las pistas elegidas del álbum.
    *
    * Manda un solo correo por álbum, no uno por pista: quien recibe acepta una
    * vez y entra en todas. El alcance son las pistas que el álbum tiene ahora,
@@ -127,7 +127,12 @@ class AlbumService {
    */
   async inviteCollaborator(
     upc: string,
-    invitee: { collaboratorEmail?: string; collaboratorId?: string },
+    invitee: {
+      collaboratorEmail?: string;
+      collaboratorId?: string;
+      /** Pistas elegidas (al menos una, todas del álbum y del owner). */
+      songIds: string[];
+    },
   ): Promise<{ success: true; data: AlbumInvitationResult } | { success: false; message: string }> {
     try {
       const response = await apiClient.post(

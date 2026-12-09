@@ -6,6 +6,7 @@ import {
   Disc3,
   Hash,
   Mail,
+  Music,
   Send,
   TriangleAlert,
   UserPlus,
@@ -19,6 +20,12 @@ type Method = "email" | "code";
 export interface InviteTrack {
   _id: string;
   trackTitle?: string;
+  isrc?: string;
+  spotifyData?: {
+    album?: {
+      images?: Array<{ url: string; width?: number; height?: number }>;
+    };
+  };
   collaborators?: { _id?: string; name?: string }[];
 }
 
@@ -59,8 +66,24 @@ export function InviteAlbumCollaboratorModal({
   const [error, setError] = useState("");
   const [result, setResult] = useState<AlbumInvitationResult | null>(null);
 
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(tracks.map((t) => t._id).filter(Boolean)),
+  );
+
+  const allIds = useMemo(() => tracks.map((t) => t._id).filter(Boolean), [tracks]);
+  const allSelected = allIds.length > 0 && selected.size === allIds.length;
+
+  const toggleTrack = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(allIds));
+
   const value = method === "email" ? email : code;
-  const canSubmit = value.trim().length > 0 && !sending;
+  const canSubmit = value.trim().length > 0 && selected.size > 0 && !sending;
 
   const titles = useMemo(
     () => tracks.map((track, index) => track.trackTitle || `Pista ${index + 1}`),
@@ -78,6 +101,7 @@ export function InviteAlbumCollaboratorModal({
       ...(method === "email"
         ? { collaboratorEmail: email.trim() }
         : { collaboratorId: code.trim() }),
+      songIds: allIds.filter((id) => selected.has(id)),
     });
 
     setSending(false);
@@ -173,7 +197,7 @@ export function InviteAlbumCollaboratorModal({
         footer={
           <>
             <span className="flex-1 text-[11px] text-[#A6AAB2]">
-              Recibirá un solo correo por todo el álbum
+              Recibirá un solo correo
             </span>
             <SecondaryButton onClick={onClose} disabled={sending}>
               Cancelar
@@ -185,7 +209,7 @@ export function InviteAlbumCollaboratorModal({
             >
               {sending
                 ? "Enviando…"
-                : `Invitar a ${tracks.length} ${tracks.length === 1 ? "pista" : "pistas"}`}
+                : `Invitar a ${selected.size} ${selected.size === 1 ? "pista" : "pistas"}`}
             </PrimaryButton>
           </>
         }
@@ -252,8 +276,18 @@ export function InviteAlbumCollaboratorModal({
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3">
             <FieldLabel>ENTRARÁ EN ESTAS PISTAS</FieldLabel>
-            <span className="font-mono text-[10.5px] font-semibold text-[#FF5C00]">
-              {tracks.length}
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleAll}
+                disabled={allIds.length === 0}
+                className="rounded-full bg-[#FFEADD] px-2.5 py-1 text-[11px] font-semibold text-[#FF5C00] transition-colors hover:bg-[#FFD9C2] disabled:opacity-40"
+              >
+                {allSelected ? "Quitar todas" : "Seleccionar todas"}
+              </button>
+              <span className="rounded-full bg-[#F4F5F7] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#71757E]">
+                {selected.size}/{tracks.length}
+              </span>
             </span>
           </div>
 
@@ -264,28 +298,80 @@ export function InviteAlbumCollaboratorModal({
             </p>
           ) : (
             <div className="relative">
-              <ol className="flex max-h-[164px] flex-col gap-px overflow-y-auto rounded-[16px] bg-[#F4F5F7] p-1.5">
-                {titles.map((title, index) => (
-                  <li
-                    key={tracks[index]._id ?? index}
-                    className="flex items-center gap-2.5 rounded-[11px] px-2.5 py-1.5"
-                  >
-                    <span className="w-5 flex-shrink-0 text-right font-mono text-[10px] text-[#A6AAB2]">
-                      {index + 1}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-[11.5px] text-[#1C1D22]">
-                      {title}
-                    </span>
-                  </li>
-                ))}
+              <ol className="flex max-h-[224px] flex-col gap-1.5 overflow-y-auto rounded-[18px] border border-[#E8E8EC] bg-[#F8F9FA] p-2">
+                {titles.map((title, index) => {
+                  const track = tracks[index];
+                  const isChecked = selected.has(track._id);
+                  const thumb = track.spotifyData?.album?.images?.[0]?.url ?? cover;
+
+                  return (
+                    <li key={track._id ?? index}>
+                      <label
+                        className={`flex cursor-pointer items-center gap-3 rounded-[14px] border px-2.5 py-2 transition-all ${
+                          isChecked
+                            ? "border-[#FF5C00]/30 bg-white shadow-[0_2px_8px_-2px_rgba(16,17,20,0.06)]"
+                            : "border-transparent bg-white/50 opacity-65 hover:bg-white/90 hover:opacity-100"
+                        }`}
+                      >
+                        <span className="relative flex flex-shrink-0 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleTrack(track._id)}
+                            aria-label={`Incluir ${title}`}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-[18px] w-[18px] items-center justify-center rounded-[6px] transition-colors ${
+                              isChecked
+                                ? "bg-[#FF5C00] text-white shadow-[0_2px_6px_-1px_rgba(255,92,0,0.45)]"
+                                : "border border-[#D9DAE0] bg-white"
+                            }`}
+                          >
+                            {isChecked && <Check className="h-3 w-3 stroke-[2.75]" />}
+                          </span>
+                        </span>
+
+                        <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-[#F4F5F7] ring-1 ring-black/5">
+                          {thumb ? (
+                            <img src={thumb} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Music className="h-4 w-4 text-[#A6AAB2]" />
+                          )}
+                        </span>
+
+                        <span className="flex min-w-0 flex-1 flex-col gap-1">
+                          <span className="truncate text-[12.5px] font-semibold text-[#1C1D22]">
+                            {title}
+                          </span>
+                          {(track.isrc || upc) && (
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              {track.isrc && (
+                                <span className="rounded-md bg-[#F4F5F7] px-1.5 py-0.5 font-mono text-[10px] text-[#71757E]">
+                                  ISRC {track.isrc}
+                                </span>
+                              )}
+                              {upc && (
+                                <span className="rounded-md bg-[#F4F5F7] px-1.5 py-0.5 font-mono text-[10px] text-[#71757E]">
+                                  UPC {upc}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
               </ol>
               {/* Con más pistas de las que caben, la última fila se corta por la
                   mitad y parece un defecto. El degradado la convierte en lo que
                   es: la señal de que la lista sigue. */}
-              {tracks.length > 5 && (
+              {tracks.length > 4 && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-1 bottom-0 h-8 rounded-b-[16px] bg-gradient-to-t from-[#F4F5F7] to-transparent"
+                  className="pointer-events-none absolute inset-x-1 bottom-0 h-8 rounded-b-[18px] bg-gradient-to-t from-[#F8F9FA] to-transparent"
                 />
               )}
             </div>
@@ -294,7 +380,7 @@ export function InviteAlbumCollaboratorModal({
 
         <p className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F5F7] px-3.5 py-3 text-[11px] leading-relaxed text-[#71757E]">
           <UserPlus className="mt-px h-3.5 w-3.5 flex-shrink-0 text-[#A6AAB2]" />
-          Se le invita a las pistas que el álbum tiene hoy. Las que lleguen en próximos reportes no
+          Se le invita solo a las pistas marcadas. Las que lleguen en próximos reportes no
           se incluyen solas: habrá que invitarle otra vez.
         </p>
 

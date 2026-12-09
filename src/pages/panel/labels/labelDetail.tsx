@@ -15,9 +15,13 @@ import {
   TriangleAlert,
   ArrowUp,
   ArrowDown,
+  ShieldCheck,
   Users,
   UserPlus,
 } from "lucide-react";
+import LocalStorageService from "@/services/localstorage";
+import { PermissionsModal } from "@/components/music/PermissionsModal";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useLabelSongs } from "@/hooks/useLabels";
 import { toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
@@ -29,7 +33,12 @@ import type { LabelSong } from "@/services/labels";
 import CreateSplitsByLabelModal from "@/components/modal/CreateSplitsByLabelModal";
 import InviteCollaboratorToLabelModal from "@/components/labels/InviteCollaboratorToLabelModal";
 import BulkCollaboratorSplitModal from "@/components/splits/BulkCollaboratorSplitModal";
-import { viewerOwnsSong, viewerOwnsAllSongs } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsSong,
+  viewerOwnsAllSongs,
+  viewerIsStrictOwner,
+  viewerIsLabelUser,
+} from "@/utils/ownerVisibility";
 
 type SongSortBy = "income_desc" | "income_asc" | "title_asc" | "streams_desc" | "owner_desc";
 
@@ -91,6 +100,32 @@ export default function LabelDetail() {
   const [ownerSplitOpen, setOwnerSplitOpen] = useState(false);
   const [collabSplitOpen, setCollabSplitOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
+
+  const currentUser = LocalStorageService.getItem("user");
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const labelPerms = artisticLabel as
+    | {
+        canEditSplits?: boolean;
+        canInviteCollaborators?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: {
+          canEditSplits?: boolean;
+          canInviteCollaborators?: boolean;
+          canManagePermissions?: boolean;
+        };
+      }
+    | null;
+  const canLabelEditSplits = Boolean(
+    labelPerms?.canEditSplits ?? labelPerms?.permissions?.canEditSplits,
+  );
+  const canLabelInvite = Boolean(
+    labelPerms?.canInviteCollaborators ?? labelPerms?.permissions?.canInviteCollaborators,
+  );
+  const canLabelManagePermissions = Boolean(
+    labelPerms?.canManagePermissions ?? labelPerms?.permissions?.canManagePermissions,
+  );
 
   const totals = useMemo(() => {
     let streams = 0;
@@ -122,6 +157,10 @@ export default function LabelDetail() {
   }, [songs, artisticLabel]);
 
   const showToPay = useMemo(() => viewerOwnsAllSongs(songs), [songs]);
+  const ownsThisLabel = useMemo(
+    () => songs.length > 0 && songs.some((s) => viewerOwnsSong(s)),
+    [songs],
+  );
 
   /** Las canciones del sello, en la forma común de los repartos en bloque. */
   const splitTracks = useMemo(
@@ -197,8 +236,8 @@ export default function LabelDetail() {
         </nav>
 
         {/* Identidad */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4 lg:max-w-[360px]">
             <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] bg-[#FF5C00]/[0.16] ring-1 ring-[#FF8A3D]/30">
               <Tag className="h-6 w-6 text-[#FF8A3D]" />
             </span>
@@ -227,7 +266,46 @@ export default function LabelDetail() {
           {/* Las tres acciones que tratan al sello como un todo. Invitar y
               repartir a un colaborador son secundarias; la parte del owner es
               lo que hay que hacer primero y lo que más se repite. */}
-          <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2.5 lg:ml-auto lg:flex-nowrap">
+            {((isOwnerAccount && ownsThisLabel) || (isLabelAccount && canLabelManagePermissions)) && (
+              <button
+                onClick={() => setPermissionsOpen(true)}
+                disabled={songs.length === 0}
+                className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors enabled:hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-not-allowed disabled:text-white/40"
+              >
+                <ShieldCheck className="h-[15px] w-[15px] text-[#FF8A3D]" />
+                Permisos
+              </button>
+            )}
+            {isLabelAccount &&
+              !ownsThisLabel &&
+              (!canLabelEditSplits || !canLabelInvite || !canLabelManagePermissions) &&
+              (labelName || decodedLabel) && (
+                <RequestPermissionsMenu
+                  resourceType="label"
+                  resourceId={labelName || decodedLabel}
+                  options={[
+                    {
+                      grant: "canEditSplits",
+                      label: "Editar splits",
+                      description: "Modificar porcentajes del reparto",
+                      granted: canLabelEditSplits,
+                    },
+                    {
+                      grant: "canInviteCollaborators",
+                      label: "Invitar colaboradores",
+                      description: "Sumar participantes al sello",
+                      granted: canLabelInvite,
+                    },
+                    {
+                      grant: "canManagePermissions",
+                      label: "Gestionar permisos",
+                      description: "Configurar accesos de colaboradores",
+                      granted: canLabelManagePermissions,
+                    },
+                  ]}
+                />
+              )}
             <button
               onClick={() => setCollabSplitOpen(true)}
               disabled={songs.length === 0}
@@ -236,14 +314,16 @@ export default function LabelDetail() {
               <Users className="h-[15px] w-[15px] text-white/70" />
               Split de colaborador
             </button>
-            <button
-              onClick={() => setInviteOpen(true)}
-              disabled={songs.length === 0}
-              className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors enabled:hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-not-allowed disabled:text-white/40"
-            >
-              <UserPlus className="h-[15px] w-[15px] text-white/70" />
-              Invitar al sello
-            </button>
+            {((isOwnerAccount && ownsThisLabel) || (isLabelAccount && canLabelInvite)) && (
+              <button
+                onClick={() => setInviteOpen(true)}
+                disabled={songs.length === 0}
+                className="glass-control flex min-h-[44px] items-center gap-2 rounded-full px-[18px] py-[11px] text-[12.5px] font-semibold text-white transition-colors enabled:hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-not-allowed disabled:text-white/40"
+              >
+                <UserPlus className="h-[15px] w-[15px] text-white/70" />
+                Invitar al sello
+              </button>
+            )}
             <button
               onClick={() => setOwnerSplitOpen(true)}
               disabled={songs.length === 0}
@@ -449,6 +529,15 @@ export default function LabelDetail() {
           label={labelName}
           songCount={songs.length}
           alreadyWithSplit={totals.coverage.withSplits}
+        />
+      )}
+
+      {permissionsOpen && (
+        <PermissionsModal
+          resourceType="label"
+          resourceId={labelName || decodedLabel}
+          title={labelName || decodedLabel}
+          onClose={() => setPermissionsOpen(false)}
         />
       )}
 

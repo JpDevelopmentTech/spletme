@@ -1,13 +1,25 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, UserPlus, TriangleAlert, Users, GalleryHorizontal, Rows3 } from "lucide-react";
+import {
+  Search,
+  UserPlus,
+  TriangleAlert,
+  Users,
+  GalleryHorizontal,
+  Rows3,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PermissionsModal } from "@/components/music/PermissionsModal";
+import { PermissionsDefaultsModal } from "@/components/music/PermissionsDefaultsModal";
 import { useCollaboratorsLibrary } from "@/hooks/useCollaboratorsLibrary";
 import { useCollaboratorSongs } from "@/hooks/useCollaboratorSongs";
 import { CollaboratorsSummaryStrip } from "@/components/collaborators/CollaboratorsSummaryStrip";
 import { CollaboratorDial, type MoneyView } from "@/components/collaborators/CollaboratorDial";
 import { CollaboratorSongsPanel } from "@/components/collaborators/CollaboratorSongsPanel";
 import { CollaboratorsList } from "@/components/collaborators/CollaboratorsList";
+import { PermissionsHubPanel } from "@/components/collaborators/PermissionsHubPanel";
 import { CollaboratorDetailModal } from "@/components/collaborators/CollaboratorDetailModal";
 import {
   CollaboratorPaymentModal,
@@ -17,6 +29,7 @@ import { AddCollaboratorSidebar } from "./components/AddCollaboratorSidebar";
 import { collaboratorColor } from "@/utils/collaborators.utils";
 import { formatCurrency } from "@/utils/format.utils";
 import LocalStorageService from "@/services/localstorage";
+import { viewerIsLabelUser, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { Collaborator } from "@/types";
 
 /**
@@ -30,13 +43,19 @@ import type { Collaborator } from "@/types";
  */
 export default function Collaborators() {
   const [params, setParams] = useSearchParams();
-  const layout = params.get("layout") === "list" ? "list" : "dial";
-  const setLayout = (next: "dial" | "list") =>
+  const rawLayout = params.get("layout");
+  const layout =
+    rawLayout === "list"
+      ? "list"
+      : rawLayout === "permissions"
+        ? "permissions"
+        : "dial";
+  const setLayout = (next: "dial" | "list" | "permissions") =>
     setParams(
       (prev) => {
         const nextParams = new URLSearchParams(prev);
-        if (next === "list") nextParams.set("layout", "list");
-        else nextParams.delete("layout");
+        if (next === "dial") nextParams.delete("layout");
+        else nextParams.set("layout", next);
         return nextParams;
       },
       { replace: true },
@@ -63,10 +82,12 @@ export default function Collaborators() {
   const [profileOf, setProfileOf] = useState<Collaborator | null>(null);
   const [payTargets, setPayTargets] = useState<PaymentTarget[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [globalPermissionsOpen, setGlobalPermissionsOpen] = useState(false);
+  const [defaultsOpen, setDefaultsOpen] = useState(false);
 
   const currentUser = LocalStorageService.getItem("user");
-  const userRole = String(currentUser?.role ?? "").toLowerCase();
-  const canAddCollaborator = !currentUser?.parentUserId || userRole === "label";
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const canAddCollaborator = isOwnerAccount || viewerIsLabelUser(currentUser);
 
   /** El color de cada persona es estable: se deriva de su sitio en el catálogo. */
   const colorOf = useMemo(() => {
@@ -140,7 +161,25 @@ export default function Collaborators() {
             Invitar a una canción
           </button>
         )}
-        {collaborators.length > 0 && (
+        {isOwnerAccount && (
+          <>
+            <button
+              onClick={() => setGlobalPermissionsOpen(true)}
+              className="glass-control flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-[11px] text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.14]"
+            >
+              <ShieldCheck className="h-[15px] w-[15px] text-[#FF8A3D]" />
+              Permisos globales
+            </button>
+            <button
+              onClick={() => setDefaultsOpen(true)}
+              className="glass-control flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-[11px] text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.14]"
+            >
+              <SlidersHorizontal className="h-[15px] w-[15px] text-white/75" />
+              Plantilla por defecto
+            </button>
+          </>
+        )}
+        {(collaborators.length > 0 || isOwnerAccount) && (
           <div
             role="group"
             aria-label="Forma de ver a los colaboradores"
@@ -152,6 +191,15 @@ export default function Collaborators() {
             <LayoutButton active={layout === "list"} onClick={() => setLayout("list")} label="Lista">
               <Rows3 className="h-4 w-4" />
             </LayoutButton>
+            {isOwnerAccount && (
+              <LayoutButton
+                active={layout === "permissions"}
+                onClick={() => setLayout("permissions")}
+                label="Permisos"
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </LayoutButton>
+            )}
           </div>
         )}
       </div>
@@ -169,7 +217,9 @@ export default function Collaborators() {
         </div>
       )}
 
-      {loading ? (
+      {isOwnerAccount && layout === "permissions" ? (
+        <PermissionsHubPanel />
+      ) : loading ? (
         <PageSkeleton />
       ) : collaborators.length === 0 ? (
         !error && <FirstCollaborator onInvite={canAddCollaborator ? () => setSidebarOpen(true) : undefined} />
@@ -246,7 +296,7 @@ export default function Collaborators() {
             setProfileOf(null);
             setPayTargets([toTarget(c)]);
           }}
-          isOwner
+          isOwner={isOwnerAccount}
         />
       )}
 
@@ -258,6 +308,17 @@ export default function Collaborators() {
       />
 
       <AddCollaboratorSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+      {globalPermissionsOpen && (
+        <PermissionsModal
+          resourceType="all"
+          resourceId="*"
+          title="Permisos globales (todo tu catálogo)"
+          onClose={() => setGlobalPermissionsOpen(false)}
+        />
+      )}
+
+      {defaultsOpen && <PermissionsDefaultsModal onClose={() => setDefaultsOpen(false)} />}
     </div>
   );
 }

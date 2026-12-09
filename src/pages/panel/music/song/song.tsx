@@ -9,7 +9,6 @@ import {
   HandCoins,
   LayoutDashboard,
   Receipt,
-  GitBranch,
   FolderOpen,
   CircleAlert,
   Clock3,
@@ -21,6 +20,8 @@ import LocalStorageService from "@/services/localstorage";
 import {
   resolveIsOwner,
   describeSplitScope,
+  getSongLabels,
+  songLabelCount,
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
@@ -34,6 +35,7 @@ import { DetailTabs, type DetailTab } from "@/components/music/DetailTabs";
 import { MoneyWaterfall } from "@/components/music/MoneyWaterfall";
 import { MyShareCard } from "@/components/music/MyShareCard";
 import { SongAlbumsChip } from "@/components/music/SongAlbumsChip";
+import { SongLabelsBadge } from "@/components/music/SongLabelsBadge";
 import { MetricConsole, type MetricChannel } from "@/components/ui/MetricConsole";
 import { DetailSkeleton } from "@/components/music/DetailSkeleton";
 import Table from "./components/table";
@@ -50,11 +52,11 @@ import ValidationToastQueue, {
   type ValidationToastType,
 } from "@/components/alert/ValidationToastQueue";
 
-type TabKey = "resumen" | "colaboradores" | "pagos" | "splits" | "documentos";
+type TabKey = "resumen" | "colaboradores" | "pagos" | "documentos";
 
 export default function Song() {
   const { id = "" } = useParams();
-  const { song, loading, getOwnerPercentage, getOwnerTotalOwed } = useSong({ id });
+  const { song, getSong, loading, getOwnerPercentage, getOwnerTotalOwed } = useSong({ id });
   const songAlbums = useSongAlbums(id);
   const rawReleaseDate = getSongReleaseDate(song);
   const releaseDate = rawReleaseDate ? formatReleaseDate(rawReleaseDate) : null;
@@ -119,6 +121,11 @@ export default function Song() {
   const collaboratorCount = (song?.collaborators ?? []).length;
   const blocked = readiness !== null && !readiness.canPay;
 
+  const hasIncomeAccess =
+    isOwnerUser || song?.totalNetIncome !== undefined || song?.paymentInfo !== undefined;
+  const hasStreamsAccess = isOwnerUser || song?.reproductions !== undefined;
+  const hasCollaboratorsAccess = isOwnerUser || song?.collaborators !== undefined;
+
   async function handleRequestRoyalties() {
     if (!id) return;
     setRoyaltyLoading(true);
@@ -134,14 +141,17 @@ export default function Song() {
 
   const TABS: DetailTab<TabKey>[] = [
     { key: "resumen", label: "Resumen", icon: <LayoutDashboard className="h-[15px] w-[15px]" /> },
-    {
-      key: "colaboradores",
-      label: "Colaboradores",
-      icon: <Users className="h-[15px] w-[15px]" />,
-      count: collaboratorCount,
-    },
+    ...(hasCollaboratorsAccess
+      ? [
+          {
+            key: "colaboradores" as const,
+            label: "Colaboradores y Splits",
+            icon: <Users className="h-[15px] w-[15px]" />,
+            count: collaboratorCount,
+          },
+        ]
+      : []),
     { key: "pagos", label: "Pagos", icon: <Receipt className="h-[15px] w-[15px]" /> },
-    { key: "splits", label: "Splits", icon: <GitBranch className="h-[15px] w-[15px]" /> },
     { key: "documentos", label: "Documentos", icon: <FolderOpen className="h-[15px] w-[15px]" /> },
   ];
 
@@ -149,12 +159,16 @@ export default function Song() {
   // resta delataría que hay un descuento antes del reparto. Ver
   // `utils/ownerVisibility.ts`.
   const channels: MetricChannel[] = [
-    {
-      key: "streams",
-      label: "Streams",
-      icon: <Play className="h-[15px] w-[15px] text-white" />,
-      value: formatStreams(song?.totalStreams ?? 0),
-    },
+    ...(hasStreamsAccess
+      ? [
+          {
+            key: "streams",
+            label: "Streams",
+            icon: <Play className="h-[15px] w-[15px] text-white" />,
+            value: formatStreams(song?.totalStreams ?? 0),
+          } as MetricChannel,
+        ]
+      : []),
     ...(isOwnerUser
       ? [
           {
@@ -169,19 +183,23 @@ export default function Song() {
           } as MetricChannel,
         ]
       : []),
-    {
-      key: "share",
-      label: isOwnerUser ? "Tu parte" : "Tu split",
-      icon: <Crown className="h-[15px] w-[15px] text-white" />,
-      value: `${myPercentage || 0}%`,
-      caption: formatCurrency(myAmount),
-    },
-    {
-      key: "collabs",
-      label: "Colaboradores",
-      icon: <Users className="h-[15px] w-[15px] text-white" />,
-      value: String(collaboratorCount),
-    },
+    ...(hasCollaboratorsAccess
+      ? [
+          {
+            key: "share",
+            label: isOwnerUser ? "Tu parte" : "Tu split",
+            icon: <Crown className="h-[15px] w-[15px] text-white" />,
+            value: `${myPercentage || 0}%`,
+            caption: hasIncomeAccess ? formatCurrency(myAmount) : undefined,
+          } as MetricChannel,
+          {
+            key: "collabs",
+            label: "Colaboradores",
+            icon: <Users className="h-[15px] w-[15px] text-white" />,
+            value: String(collaboratorCount),
+          } as MetricChannel,
+        ]
+      : []),
     ...(isOwnerUser
       ? [
           {
@@ -192,30 +210,32 @@ export default function Song() {
             valueColor: "#FF8A3D",
             caption: "según tus splits",
           } as MetricChannel,
+          {
+            key: "topay",
+            label: "Por pagar",
+            icon: <HandCoins className="h-[15px] w-[15px] text-[#FF8A3D]" />,
+            value: formatCurrency(totalToPay),
+            highlight: true,
+            width: 260,
+            caption:
+              collaboratorCount > 0
+                ? `${collaboratorCount} ${collaboratorCount === 1 ? "persona" : "personas"}`
+                : "sin colaboradores",
+          } as MetricChannel,
         ]
-      : []),
-    isOwnerUser
-      ? {
-          key: "topay",
-          label: "Por pagar",
-          icon: <HandCoins className="h-[15px] w-[15px] text-[#FF8A3D]" />,
-          value: formatCurrency(totalToPay),
-          highlight: true,
-          width: 260,
-          caption:
-            collaboratorCount > 0
-              ? `${collaboratorCount} ${collaboratorCount === 1 ? "persona" : "personas"}`
-              : "sin colaboradores",
-        }
-      : {
-          key: "mine",
-          label: "Tu saldo",
-          icon: <HandCoins className="h-[15px] w-[15px] text-[#FF8A3D]" />,
-          value: formatCurrency(myAmount),
-          highlight: true,
-          width: 260,
-          caption: myRoyaltyRequest?.status === "pending" ? "solicitud enviada" : "por solicitar",
-        },
+      : hasIncomeAccess
+        ? [
+            {
+              key: "mine",
+              label: "Tu saldo",
+              icon: <HandCoins className="h-[15px] w-[15px] text-[#FF8A3D]" />,
+              value: formatCurrency(myAmount),
+              highlight: true,
+              width: 260,
+              caption: myRoyaltyRequest?.status === "pending" ? "solicitud enviada" : "por solicitar",
+            } as MetricChannel,
+          ]
+        : []),
   ];
 
   return (
@@ -236,6 +256,7 @@ export default function Song() {
                 loading={songAlbums.loading}
                 fallbackUpc={song?.upc}
               />
+              <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
               {releaseDate && (
                 <>
                   <span className="text-white/40">·</span>
@@ -244,8 +265,14 @@ export default function Song() {
               )}
             </>
           }
-          highlightLabel={isOwnerUser ? "TOTAL A PAGAR" : "TU PARTE"}
-          highlightValue={formatCurrency(isOwnerUser ? totalToPay : myAmount)}
+          highlightLabel={isOwnerUser ? "TOTAL A PAGAR" : hasIncomeAccess ? "TU PARTE" : undefined}
+          highlightValue={
+            isOwnerUser
+              ? formatCurrency(totalToPay)
+              : hasIncomeAccess
+                ? formatCurrency(myAmount)
+                : undefined
+          }
           highlightColor={isOwnerUser ? "#FFFFFF" : "#45D39A"}
           actions={
             isOwnerUser ? (
@@ -289,7 +316,7 @@ export default function Song() {
                 subtitle="De lo que entra por esta canción hasta lo que le toca a cada uno"
                 onEditSplits={() => setActiveTab("colaboradores")}
               />
-            ) : (
+            ) : hasIncomeAccess && hasCollaboratorsAccess ? (
               <MyShareCard
                 percentage={myPercentage || 0}
                 amount={myAmount}
@@ -298,19 +325,38 @@ export default function Song() {
                 requestPending={myRoyaltyRequest?.status === "pending"}
                 onRequest={handleRequestRoyalties}
               />
+            ) : null}
+            {hasStreamsAccess && (
+              <>
+                <Platforms reproductions={song?.reproductions ?? []} />
+                <Performance songId={id} />
+              </>
             )}
-            <Platforms reproductions={song?.reproductions ?? []} />
-            <Performance songId={id} />
           </div>
         )}
 
-        {activeTab === "colaboradores" && (
-          <Table
-            collaborators={song?.collaborators ?? []}
-            songId={id}
-            song={song}
-            isOwner={isOwnerUser}
-          />
+        {activeTab === "colaboradores" && hasCollaboratorsAccess && (
+          <div className="grid grid-cols-1 gap-5 2xl:grid-cols-12 2xl:items-start">
+            <div className="min-w-0 2xl:col-span-7">
+              <Table
+                collaborators={song?.collaborators ?? []}
+                songId={id}
+                song={song}
+                isOwner={isOwnerUser}
+                onRefresh={() => {
+                  getSong(id, true);
+                  setRefreshKey((k) => k + 1);
+                }}
+              />
+            </div>
+            <div className="min-w-0 2xl:col-span-5">
+              <Historyofsplits
+                songId={id}
+                isOwner={isOwnerUser}
+                collaborators={song?.collaborators ?? []}
+              />
+            </div>
+          </div>
         )}
 
         {activeTab === "pagos" && (
@@ -333,14 +379,6 @@ export default function Song() {
               />
             </div>
           </div>
-        )}
-
-        {activeTab === "splits" && (
-          <Historyofsplits
-            songId={id}
-            isOwner={isOwnerUser}
-            collaborators={song?.collaborators ?? []}
-          />
         )}
 
         {activeTab === "documentos" && <DocumentManager songId={id} />}

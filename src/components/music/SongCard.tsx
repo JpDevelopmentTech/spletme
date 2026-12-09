@@ -1,8 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Music, Eye, Tag, ChevronRight, Crown, Check } from "lucide-react";
+import { Music, Eye, ChevronRight, Crown, Check } from "lucide-react";
 import {
   hasAnySplit,
   hasOwnerSplit,
+  getSongLabels,
+  songLabelCount,
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
@@ -10,6 +12,7 @@ import { viewerOwnsSong, viewerSplitPercentage, viewerAmount } from "@/utils/own
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
+import { SongLabelsBadge } from "./SongLabelsBadge";
 import type { SongItem } from "@/types/music.types";
 
 interface SongCardProps {
@@ -129,12 +132,7 @@ export function SongCard({
           <span className={`text-xs font-semibold ${myPercentage !== null ? "text-white" : "text-white/50"}`}>
             {percentage}
           </span>
-          {(song?.labelCount ?? 0) > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF5C00]/[0.16] px-2 py-0.5 text-[10px] font-semibold text-[#FF9A5C]">
-              <Tag className="h-2.5 w-2.5" />
-              {song.labelCount}
-            </span>
-          )}
+          <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
         </span>
       </div>
 

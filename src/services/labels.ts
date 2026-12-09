@@ -320,6 +320,8 @@ class LabelsService {
     /** Id del sello: el de `artistic_labels` o el del personalizado. */
     labelIdentifier: string;
     collaboratorEmail: string;
+    /** Canciones del owner dentro del sello (al menos una). */
+    songIds: string[];
   }): Promise<{
     error: boolean;
     data?: {

@@ -6,6 +6,7 @@ import {
   Trash2,
   FileText,
   Folder,
+  FolderOpen,
   AlertCircle,
   TriangleAlert,
   Info,
@@ -99,6 +100,7 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ songId }) => {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [showUpload, setShowUpload] = useState(false);
@@ -107,10 +109,15 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ songId }) => {
 
   const loadDocuments = useCallback(async () => {
     setLoading(true);
+    setForbidden(false);
     setError(null);
     try {
       const response = await documentManagerService.getBySongId(songId);
       if (!response.success) {
+        if (response.status === 401) {
+          setForbidden(true);
+          return;
+        }
         setError(response.message || "No pudimos traer los documentos.");
         return;
       }
@@ -165,7 +172,11 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ songId }) => {
     try {
       const response = await documentManagerService.download(id);
       if (!response.success || !response.blob) {
-        setError(response.message || "No se pudo descargar el documento.");
+        setError(
+          response.status === 401
+            ? "Sin permiso para descargar documentos."
+            : response.message || "No se pudo descargar el documento.",
+        );
         return;
       }
       const blobUrl = URL.createObjectURL(response.blob);
@@ -186,6 +197,20 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ songId }) => {
   return (
     <>
       <section className="glass overflow-hidden rounded-[28px]">
+        {forbidden && !loading ? (
+          <div className="flex flex-col items-center gap-2.5 px-6 py-14 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-[16px] bg-white/[0.08] text-white/65">
+              <FolderOpen className="h-5 w-5" />
+            </span>
+            <h3 className="font-display text-[16px] font-medium text-white">
+              Sin permiso para ver documentos
+            </h3>
+            <p className="max-w-[340px] text-[12px] leading-relaxed text-white/65">
+              El propietario de esta canción no ha habilitado el acceso a los documentos.
+            </p>
+          </div>
+        ) : (
+          <>
         <header className="flex flex-wrap items-center justify-between gap-3.5 px-5 py-[18px]">
           <div className="flex flex-col gap-0.5">
             <h3 className="font-display text-[19px] font-medium tracking-[-0.005em] text-white">
@@ -339,6 +364,8 @@ const DocumentManager: React.FC<DocumentManagerProps> = ({ songId }) => {
                 Solo tú y los colaboradores de la canción pueden abrirlos
               </span>
             </footer>
+          </>
+        )}
           </>
         )}
       </section>

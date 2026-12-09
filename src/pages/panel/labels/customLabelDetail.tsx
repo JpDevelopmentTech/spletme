@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -11,11 +11,20 @@ import {
   Crown,
   Wallet,
   ChartPie,
+  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
+import LocalStorageService from "@/services/localstorage";
+import { PermissionsModal } from "@/components/music/PermissionsModal";
+import { RequestPermissionsMenu } from "@/components/music/RequestEditSplitButton";
 import { useCustomLabelSongs } from "@/hooks/useLabels";
 import { useLabelsLibrary, toCoverage, pendingToPay } from "@/hooks/useLabelsLibrary";
-import { viewerOwnsAllSongs } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsAllSongs,
+  viewerOwnsSong,
+  viewerIsStrictOwner,
+  viewerIsLabelUser,
+} from "@/utils/ownerVisibility";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
 import { SplitCoverageMeter } from "@/components/labels/SplitCoverageMeter";
 
@@ -31,6 +40,24 @@ export default function CustomLabelDetail() {
   const navigate = useNavigate();
   const decodedLabel = decodeURIComponent(label ?? "");
   const { songs, customLabel, loading, error, loadSongs } = useCustomLabelSongs(label ?? "");
+  const [permissionsOpen, setPermissionsOpen] = useState(false);
+
+  const currentUser = LocalStorageService.getItem("user");
+  const isOwnerAccount = viewerIsStrictOwner(currentUser);
+  const isLabelAccount = viewerIsLabelUser(currentUser);
+  const customPerms = customLabel as
+    | {
+        canEditSplits?: boolean;
+        canManagePermissions?: boolean;
+        permissions?: { canEditSplits?: boolean; canManagePermissions?: boolean };
+      }
+    | null;
+  const canLabelEditSplits = Boolean(
+    customPerms?.canEditSplits ?? customPerms?.permissions?.canEditSplits,
+  );
+  const canLabelManagePermissions = Boolean(
+    customPerms?.canManagePermissions ?? customPerms?.permissions?.canManagePermissions,
+  );
 
   // La lista completa da las métricas de cada sello agrupado: son las mismas que
   // ya se ven en la tabla de Sellos, aquí puestas donde se decide.
@@ -66,6 +93,15 @@ export default function CustomLabelDetail() {
   }, [songs]);
 
   const showToPay = useMemo(() => viewerOwnsAllSongs(songs), [songs]);
+  const ownsThisCustomLabel = useMemo(() => {
+    const userIds = [currentUser?._id, currentUser?.id, currentUser?.userId]
+      .filter(Boolean)
+      .map(String);
+    const ownerMatches = Boolean(
+      customLabel?.ownerId && userIds.includes(String(customLabel.ownerId)),
+    );
+    return ownerMatches || (songs.length > 0 && songs.some((s) => viewerOwnsSong(s)));
+  }, [currentUser, customLabel, songs]);
 
   // Cada sello artístico del personalizado, cruzado por id con la lista.
   const grouped = useMemo(
@@ -102,29 +138,64 @@ export default function CustomLabelDetail() {
       </nav>
 
       {/* Identidad */}
-      <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] bg-[#FF5C00] shadow-[0_12px_28px_-10px_rgba(255,92,0,0.6)]">
-          <Layers className="h-6 w-6 text-white" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="truncate font-display text-[26px] font-light leading-[1.15] tracking-[-0.015em] text-white sm:text-[34px]">
-            {decodedLabel || "Sin sello"}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-white/65">
-            <span className="flex items-center gap-1.5 rounded-full bg-[#FF5C00]/[0.16] px-2.5 py-0.5 text-[11px] font-semibold text-[#FF9A5C]">
-              <Layers className="h-[11px] w-[11px]" />
-              Personalizado
-            </span>
-            <span>
-              Agrupa {artisticLabels.length}{" "}
-              {artisticLabels.length === 1 ? "sello artístico" : "sellos artísticos"}
-            </span>
-            <span className="text-white/40">·</span>
-            <span>
-              {songs.length} {songs.length === 1 ? "canción" : "canciones"}
-            </span>
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px] bg-[#FF5C00] shadow-[0_12px_28px_-10px_rgba(255,92,0,0.6)]">
+            <Layers className="h-6 w-6 text-white" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="truncate font-display text-[26px] font-light leading-[1.15] tracking-[-0.015em] text-white sm:text-[34px]">
+              {decodedLabel || "Sin sello"}
+            </h1>
+            <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-white/65">
+              <span className="flex items-center gap-1.5 rounded-full bg-[#FF5C00]/[0.16] px-2.5 py-0.5 text-[11px] font-semibold text-[#FF9A5C]">
+                <Layers className="h-[11px] w-[11px]" />
+                Personalizado
+              </span>
+              <span>
+                Agrupa {artisticLabels.length}{" "}
+                {artisticLabels.length === 1 ? "sello artístico" : "sellos artísticos"}
+              </span>
+              <span className="text-white/40">·</span>
+              <span>
+                {songs.length} {songs.length === 1 ? "canción" : "canciones"}
+              </span>
+            </p>
+          </div>
         </div>
+        {((isOwnerAccount && ownsThisCustomLabel) || (isLabelAccount && canLabelManagePermissions)) &&
+          customLabel?._id && (
+          <button
+            onClick={() => setPermissionsOpen(true)}
+            className="glass-control flex items-center gap-2 rounded-full px-[18px] py-2.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-white/[0.14]"
+          >
+            <ShieldCheck className="h-[15px] w-[15px] text-[#FF8A3D]" />
+            Permisos
+          </button>
+        )}
+        {isLabelAccount &&
+          !ownsThisCustomLabel &&
+          (!canLabelEditSplits || !canLabelManagePermissions) &&
+          customLabel?._id && (
+            <RequestPermissionsMenu
+              resourceType="customLabel"
+              resourceId={customLabel._id}
+              options={[
+                {
+                  grant: "canEditSplits",
+                  label: "Editar splits",
+                  description: "Modificar porcentajes del reparto",
+                  granted: canLabelEditSplits,
+                },
+                {
+                  grant: "canManagePermissions",
+                  label: "Gestionar permisos",
+                  description: "Configurar accesos de colaboradores",
+                  granted: canLabelManagePermissions,
+                },
+              ]}
+            />
+          )}
       </div>
 
       {error && (
@@ -272,6 +343,15 @@ export default function CustomLabelDetail() {
           </div>
         )}
       </div>
+
+      {permissionsOpen && customLabel?._id && (
+        <PermissionsModal
+          resourceType="customLabel"
+          resourceId={customLabel._id}
+          title={customLabel.name || decodedLabel}
+          onClose={() => setPermissionsOpen(false)}
+        />
+      )}
     </div>
   );
 }

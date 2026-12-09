@@ -1,17 +1,30 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Music, Tag, ChevronRight, Eye, Crown, Check } from "lucide-react";
+import { Music, ChevronRight, Eye, Crown, Check, ShieldCheck } from "lucide-react";
 import {
   hasAnySplit,
   hasOwnerSplit,
+  getSongLabels,
+  songLabelCount,
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
-import { viewerOwnsSong, viewerSplitPercentage, viewerAmount } from "@/utils/ownerVisibility";
+import {
+  viewerOwnsSong,
+  viewerIsLabelUser,
+  viewerSplitPercentage,
+  viewerAmount,
+} from "@/utils/ownerVisibility";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
 import { SongAlbumsBadge } from "./SongAlbumsBadge";
-import { SONG_COLUMNS, SONGS_GRID } from "./songsColumns";
+import { SongLabelsBadge } from "./SongLabelsBadge";
+import {
+  PERMISSIONS_COLUMN,
+  SONG_COLUMNS,
+  SONGS_GRID,
+  SONGS_GRID_WITH_PERMISSIONS,
+} from "./songsColumns";
 import type { SongItem } from "@/types/music.types";
 
 interface SongRowProps {
@@ -26,6 +39,10 @@ interface SongRowProps {
    * `utils/ownerVisibility.ts`.
    */
   showsIncome?: boolean;
+  /** La tabla lleva la columna de permisos (solo si quien mira es dueño de alguna fila). */
+  withPermissions?: boolean;
+  /** Abre los permisos de esta canción. Solo se ofrece en las que son del dueño. */
+  onPermissions?: (song: SongItem) => void;
 }
 
 const visibility = (key: string) => SONG_COLUMNS.find((c) => c.key === key)!.visibility;
@@ -34,7 +51,14 @@ const visibility = (key: string) => SONG_COLUMNS.find((c) => c.key === key)!.vis
  * Fila de la tabla de canciones. La fila entera lleva al detalle: los controles
  * que hacen de por sí otra cosa (copiar ISRC, vista rápida) detienen el clic.
  */
-export function SongRow({ song, onQuickView, onOwnerSplit, showsIncome = false }: SongRowProps) {
+export function SongRow({
+  song,
+  onQuickView,
+  onOwnerSplit,
+  showsIncome = false,
+  withPermissions = false,
+  onPermissions,
+}: SongRowProps) {
   const navigate = useNavigate();
   const cover = song?.spotifyData?.album?.images?.[0]?.url;
   const split = hasAnySplit(song);
@@ -45,6 +69,19 @@ export function SongRow({ song, onQuickView, onOwnerSplit, showsIncome = false }
   // El split del owner solo lo fija su dueño; a un colaborador el botón le
   // daría un 401 y nada que hacer con él.
   const isOwnerView = viewerOwnsSong(song);
+  const canManageRowPermissions =
+    isOwnerView ||
+    (viewerIsLabelUser() &&
+      Boolean(
+        (
+          song as SongItem & {
+            canManagePermissions?: boolean;
+            permissions?: { canManagePermissions?: boolean };
+          }
+        )?.canManagePermissions ??
+          (song as SongItem & { permissions?: { canManagePermissions?: boolean } })?.permissions
+            ?.canManagePermissions,
+      ));
   const ownerSplitDone = hasOwnerSplit(song);
   const money =
     showsIncome && viewerOwnsSong(song)
@@ -54,7 +91,7 @@ export function SongRow({ song, onQuickView, onOwnerSplit, showsIncome = false }
   return (
     <div
       onClick={() => navigate(to)}
-      className={`${SONGS_GRID} group cursor-pointer px-5 py-3 transition-colors hover:bg-white/[0.04]`}
+      className={`${withPermissions ? SONGS_GRID_WITH_PERMISSIONS : SONGS_GRID} group cursor-pointer px-5 py-3 transition-colors hover:bg-white/[0.04]`}
     >
       {/* Canción */}
       <div className="flex min-w-0 items-center gap-3">
@@ -156,13 +193,32 @@ export function SongRow({ song, onQuickView, onOwnerSplit, showsIncome = false }
         >
           {myPercentage !== null ? `${myPercentage}%` : "—"}
         </span>
-        {(song?.labelCount ?? 0) > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF5C00]/[0.16] px-2 py-0.5 text-[10.5px] font-semibold text-[#FF9A5C]">
-            <Tag className="h-2.5 w-2.5" />
-            {song.labelCount}
-          </span>
-        )}
       </div>
+
+      {/* Sellos */}
+      <div className={visibility("labels")}>
+        <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
+      </div>
+
+      {/* Permisos: columna solo del dueño o label autorizado; en canciones ajenas la celda queda vacía */}
+      {withPermissions && (
+        <div className={PERMISSIONS_COLUMN.visibility}>
+          {canManageRowPermissions && onPermissions && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onPermissions(song);
+              }}
+              title="Elegir qué ve cada colaborador y sello"
+              aria-label={`Permisos de ${song.trackTitle}`}
+              className="flex items-center gap-1.5 rounded-[15px] bg-white/[0.06] px-3 py-1.5 text-[11.5px] font-semibold text-white/70 transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0" />
+              Permisos
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Acciones */}
       <div className="flex items-center justify-end gap-1">
