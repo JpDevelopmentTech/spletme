@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { Bell, Check, Clock3, ShieldCheck, X } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsService } from "@/services/permissions";
-import { connectPermissionsStream } from "@/services/permissionsStream";
 import { viewerIsLabelUser, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { PermissionGrantKey, PermissionRequest } from "@/types/permissions.types";
 
@@ -63,7 +61,6 @@ function statusBadge(status: PermissionRequest["status"]) {
  * - Para el Label: muestra el estado de sus solicitudes enviadas.
  */
 export function PermissionsNotificationsBell() {
-  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState<PermissionRequest[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -101,29 +98,14 @@ export function PermissionsNotificationsBell() {
         }
       }
     } catch {
-      /* silencioso: se reintenta con el siguiente evento */
+      /* silencioso */
     }
   }, [isOwner, isLabel]);
 
-  useEffect(() => {
-    const onFocus = () => fetchNotifications();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [fetchNotifications]);
-
-  // Carga inicial; después las novedades llegan por el stream (sin polling).
+  // Solo se consulta al montar (carga o refresco de la página).
   useEffect(() => {
     fetchNotifications();
-  }, [fetchNotifications, location.pathname]);
-
-  useEffect(() => {
-    if (!isOwner && !isLabel) return;
-    // onOpen sincroniza al (re)conectar por si se perdió algún evento mientras estaba caída.
-    return connectPermissionsStream({
-      onEvent: fetchNotifications,
-      onOpen: fetchNotifications,
-    });
-  }, [isOwner, isLabel, fetchNotifications]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
