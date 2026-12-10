@@ -1,5 +1,6 @@
 import { Music, Disc3, DollarSign, Play, CircleAlert, ArrowRight, Wallet, Crown, type LucideIcon } from "lucide-react";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
+import { viewerIsStrictOwner } from "@/utils/ownerVisibility";
 
 interface MusicKpisProps {
   totalSongs: number;
@@ -31,7 +32,10 @@ export function MusicKpis({
   onShowWithoutSplits,
 }: MusicKpisProps) {
   const withSplits = Math.max(0, totalSongs - withoutSplits);
-  const channelCount = 4 + (totalToPay !== undefined ? 1 : 0) + (ownerEarnings !== undefined ? 1 : 0);
+  const isOwner = viewerIsStrictOwner();
+  const showTotalToPay = isOwner && totalToPay !== undefined;
+  const showOwnerEarnings = isOwner && ownerEarnings !== undefined;
+  const channelCount = 4 + (showTotalToPay ? 1 : 0) + (showOwnerEarnings ? 1 : 0);
 
   return (
     <section className="glass flex flex-col rounded-[28px] p-1.5 xl:flex-row xl:items-stretch">
@@ -54,7 +58,7 @@ export function MusicKpis({
           caption="neto acumulado"
         />
         <Channel icon={Play} label="Streams" value={formatStreams(totalStreams)} caption="en todo el catálogo" />
-        {totalToPay !== undefined && (
+        {showTotalToPay && (
           <Channel
             icon={Wallet}
             label="Total a pagar"
@@ -63,7 +67,7 @@ export function MusicKpis({
             caption="a colaboradores · todo el catálogo"
           />
         )}
-        {ownerEarnings !== undefined && (
+        {showOwnerEarnings && (
           <Channel
             icon={Crown}
             label="Tu ganancia"

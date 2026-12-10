@@ -7,15 +7,13 @@ import OwnerSplitModal from "@/pages/panel/music/song/components/ownerfrom";
 import { MusicPagination } from "@/components/music/MusicPagination";
 import { MusicFilterDrawer } from "@/components/music/MusicFilterDrawer";
 import {
-  PERMISSIONS_COLUMN,
-  SONG_COLUMNS,
-  SONGS_GRID,
-  SONGS_GRID_WITH_PERMISSIONS,
+  songColumns,
+  songsGrid,
   isDescending,
 } from "@/components/music/songsColumns";
 import { PermissionsModal } from "@/components/music/PermissionsModal";
 import { useSongsLibrary } from "@/hooks/useSongsLibrary";
-import { viewerOwnsSong, viewerIsLabelUser } from "@/utils/ownerVisibility";
+import { viewerOwnsSong, viewerIsStrictOwner } from "@/utils/ownerVisibility";
 import type { MusicLayout, SongItem, SortBy } from "@/types/music.types";
 
 interface SongsViewProps {
@@ -94,23 +92,8 @@ export function SongsView({
    * contaría lo que hay descontado antes. Ver `utils/ownerVisibility.ts`.
    */
   const showsIncome = songs.length > 0 && songs.every((song) => viewerOwnsSong(song));
-
-  // La columna de permisos solo existe para quien es dueño o label con permiso en alguna canción listada.
-  const withPermissions = songs.some(
-    (song) =>
-      viewerOwnsSong(song) ||
-      (viewerIsLabelUser() &&
-        Boolean(
-          (
-            song as SongItem & {
-              canManagePermissions?: boolean;
-              permissions?: { canManagePermissions?: boolean };
-            }
-          )?.canManagePermissions ??
-            (song as SongItem & { permissions?: { canManagePermissions?: boolean } })?.permissions
-              ?.canManagePermissions,
-        )),
-  );
+  const showOwnerEarnings = viewerIsStrictOwner() && showsIncome;
+  const visibleColumns = songColumns(showOwnerEarnings);
   const permissionsModal = permissionsSong && (
     <PermissionsModal
       resourceType="song"
@@ -248,54 +231,51 @@ export function SongsView({
 
   return (
     <div className="glass overflow-hidden rounded-[28px]">
-      <div className={`${withPermissions ? SONGS_GRID_WITH_PERMISSIONS : SONGS_GRID} bg-black/[0.08] px-5 py-3`}>
-        <div className="flex min-w-0">
-          <ColumnButton
-            label="CANCIÓN"
-            active={titleActive}
-            descending={isDescending(sortBy)}
-            onClick={() => setSortBy(NEXT_SORT.title(sortBy))}
-          />
-        </div>
-        {SONG_COLUMNS.map((column) => {
-          const active = Boolean(column.sortKeys?.includes(sortBy));
-          const label =
-            column.key === "income" && !showsIncome ? "TU PARTE" : column.label;
-          return (
-            <div key={column.key} className={column.visibility}>
-              {column.sortKeys ? (
-                <ColumnButton
-                  label={label}
-                  active={active}
-                  descending={isDescending(sortBy)}
-                  onClick={() => setSortBy(NEXT_SORT[column.key](sortBy))}
-                />
-              ) : (
-                <ColumnLabel>{label}</ColumnLabel>
-              )}
+      <div className="overflow-x-auto">
+        <div className={showOwnerEarnings ? "lg:min-w-[1370px]" : "lg:min-w-[1244px]"}>
+          <div className={`${songsGrid(showOwnerEarnings)} bg-black/[0.08] px-5 py-3`}>
+            <div className="flex min-w-0">
+              <ColumnButton
+                label="CANCIÓN"
+                active={titleActive}
+                descending={isDescending(sortBy)}
+                onClick={() => setSortBy(NEXT_SORT.title(sortBy))}
+              />
             </div>
-          );
-        })}
-        {withPermissions && (
-          <div className={PERMISSIONS_COLUMN.visibility}>
-            <ColumnLabel>{PERMISSIONS_COLUMN.label}</ColumnLabel>
+            {visibleColumns.map((column) => {
+              const active = Boolean(column.sortKeys?.includes(sortBy));
+              const label =
+                column.key === "income" && !showsIncome ? "TU PARTE" : column.label;
+              return (
+                <div key={column.key} className={column.visibility}>
+                  {column.sortKeys ? (
+                    <ColumnButton
+                      label={label}
+                      active={active}
+                      descending={isDescending(sortBy)}
+                      onClick={() => setSortBy(NEXT_SORT[column.key](sortBy))}
+                    />
+                  ) : (
+                    <ColumnLabel>{label}</ColumnLabel>
+                  )}
+                </div>
+              );
+            })}
+            <div />
           </div>
-        )}
-        <div />
-      </div>
-      <div className="h-px bg-white/[0.09]" />
-      <div className="flex flex-col divide-y divide-white/[0.09]">
-        {songs.map((song) => (
-          <SongRow
-            key={song._id}
-            song={song}
-            onQuickView={library.handleOpenSongDetails}
-            onOwnerSplit={setSplitSong}
-            showsIncome={showsIncome}
-            withPermissions={withPermissions}
-            onPermissions={setPermissionsSong}
-          />
-        ))}
+          <div className="h-px bg-white/[0.09]" />
+          <div className="flex flex-col divide-y divide-white/[0.09]">
+            {songs.map((song) => (
+              <SongRow
+                key={song._id}
+                song={song}
+                showsIncome={showsIncome}
+                showOwnerEarnings={showOwnerEarnings}
+                onPermissions={setPermissionsSong}
+              />
+            ))}
+          </div>
+        </div>
       </div>
       <div className="h-px bg-white/[0.09]" />
       <div className="px-5 py-3.5">{pagination}</div>
@@ -347,42 +327,48 @@ function ColumnLabel({ children }: { children: React.ReactNode }) {
 
 function SongsSkeleton() {
   const widths = ["w-[168px]", "w-[132px]", "w-[190px]", "w-[150px]"];
+  const showOwner = viewerIsStrictOwner();
+  const columns = songColumns(showOwner);
   return (
     <div className="glass overflow-hidden rounded-[28px]" aria-busy="true">
-      <div className={`${SONGS_GRID} bg-black/[0.08] px-5 py-3`}>
-        <ColumnLabel>CANCIÓN</ColumnLabel>
-        {SONG_COLUMNS.map((column) => (
-          <div key={column.key} className={column.visibility}>
-            <ColumnLabel>{column.label}</ColumnLabel>
-          </div>
-        ))}
-        <div />
-      </div>
-      <div className="h-px bg-white/[0.09]" />
-      <div className="flex flex-col divide-y divide-white/[0.09]">
-        {widths.map((width, index) => (
-          <div key={width} className={`${SONGS_GRID} px-5 py-3.5`}>
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="h-11 w-11 flex-shrink-0 animate-pulse rounded-xl bg-white/[0.08]" />
-              <div className="flex flex-1 flex-col gap-2">
-                <div className={`h-2.5 animate-pulse rounded-full bg-white/[0.08] ${width}`} />
-                <div
-                  className={`h-2 animate-pulse rounded-full bg-white/[0.06] ${
-                    index % 2 ? "w-[96px]" : "w-[120px]"
-                  }`}
-                />
-              </div>
-            </div>
-            {SONG_COLUMNS.map((column) => (
+      <div className="overflow-x-auto">
+        <div className={showOwner ? "lg:min-w-[1370px]" : "lg:min-w-[1244px]"}>
+          <div className={`${songsGrid(showOwner)} bg-black/[0.08] px-5 py-3`}>
+            <ColumnLabel>CANCIÓN</ColumnLabel>
+            {columns.map((column) => (
               <div key={column.key} className={column.visibility}>
-                <div className="h-2.5 w-[70%] animate-pulse rounded-full bg-white/[0.08]" />
+                <ColumnLabel>{column.label}</ColumnLabel>
               </div>
             ))}
-            <div className="flex justify-end">
-              <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.08]" />
-            </div>
+            <div />
           </div>
-        ))}
+          <div className="h-px bg-white/[0.09]" />
+          <div className="flex flex-col divide-y divide-white/[0.09]">
+            {widths.map((width, index) => (
+              <div key={width} className={`${songsGrid(showOwner)} px-5 py-3.5`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-11 w-11 flex-shrink-0 animate-pulse rounded-xl bg-white/[0.08]" />
+                  <div className="flex flex-1 flex-col gap-2">
+                    <div className={`h-2.5 animate-pulse rounded-full bg-white/[0.08] ${width}`} />
+                    <div
+                      className={`h-2 animate-pulse rounded-full bg-white/[0.06] ${
+                        index % 2 ? "w-[96px]" : "w-[120px]"
+                      }`}
+                    />
+                  </div>
+                </div>
+                {columns.map((column) => (
+                  <div key={column.key} className={column.visibility}>
+                    <div className="h-2.5 w-[70%] animate-pulse rounded-full bg-white/[0.08]" />
+                  </div>
+                ))}
+                <div className="flex justify-end">
+                  <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.08]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
