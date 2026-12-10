@@ -376,7 +376,12 @@ export function SongSplitsPanel({
                     ))}
 
                   {section.key === "invite" && (
-                    <InviteCollaboratorSection songId={songId} onAdded={onCollaboratorAdded} />
+                    <InviteCollaboratorSection
+                      isOpen={isOpen}
+                      songId={songId}
+                      existingCollaborators={collaborators}
+                      onAdded={onCollaboratorAdded}
+                    />
                   )}
 
                   {section.key === "placeholders" && (
