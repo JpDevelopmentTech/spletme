@@ -47,15 +47,15 @@ export const analyticsService = {
       .then((r) => r.data.data);
   },
 
-  getRevenueByStore(filters: AnalyticsFilters): Promise<PieChartEntry[]> {
+  getRevenueByStore(filters: AnalyticsFilters, all = false): Promise<PieChartEntry[]> {
     return apiClient
-      .get("/analytics/revenue-by-store", { params: toParams(filters) })
+      .get("/analytics/revenue-by-store", { params: toParams(all ? { ...filters, all: true } : filters) })
       .then((r) => r.data.data);
   },
 
-  getRevenueByCountry(filters: AnalyticsFilters): Promise<PieChartEntry[]> {
+  getRevenueByCountry(filters: AnalyticsFilters, all = false): Promise<PieChartEntry[]> {
     return apiClient
-      .get("/analytics/revenue-by-country", { params: toParams(filters) })
+      .get("/analytics/revenue-by-country", { params: toParams(all ? { ...filters, all: true } : filters) })
       .then((r) => r.data.data);
   },
 
