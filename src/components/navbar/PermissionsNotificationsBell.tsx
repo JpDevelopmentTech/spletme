@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
 import { Bell, Check, Clock3, ShieldCheck, X } from "lucide-react";
 import LocalStorageService from "@/services/localstorage";
 import { PermissionsService } from "@/services/permissions";
@@ -24,8 +23,6 @@ const RESOURCE_LABELS: Record<string, string> = {
   customLabel: "Sello personalizado",
   all: "Catálogo",
 };
-
-const POLL_INTERVAL_MS = 10_000;
 
 function requesterDisplay(req: PermissionRequest): string {
   if (req.requesterName) return req.requesterName;
@@ -64,7 +61,6 @@ function statusBadge(status: PermissionRequest["status"]) {
  * - Para el Label: muestra el estado de sus solicitudes enviadas.
  */
 export function PermissionsNotificationsBell() {
-  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState<PermissionRequest[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -102,21 +98,14 @@ export function PermissionsNotificationsBell() {
         }
       }
     } catch {
-      /* silencioso en polling de fondo */
+      /* silencioso */
     }
   }, [isOwner, isLabel]);
 
-  useEffect(() => {
-    const onFocus = () => fetchNotifications();
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [fetchNotifications]);
-
+  // Solo se consulta al montar (carga o refresco de la página).
   useEffect(() => {
     fetchNotifications();
-    const timer = window.setInterval(fetchNotifications, POLL_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [fetchNotifications, location.pathname]);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
