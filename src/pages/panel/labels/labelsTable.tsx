@@ -165,16 +165,20 @@ export default function LabelsTable() {
               />
             ) : (
               <div className="glass overflow-hidden rounded-[28px]">
-                <TableHeader sortBy={sortBy} onSortChange={setSortBy} showToPay={showToPay} />
-                <div className="h-px bg-white/[0.09]" />
-                <LabelSections
-                  items={items}
-                  onCreateSplits={setSplitTarget}
-                  onEdit={setEditing}
-                  onInvite={setInviting}
-                  onDelete={setDeleting}
-                  onPermissions={canManagePermissionsColumn ? setPermissionsTarget : undefined}
-                />
+                <div className="overflow-x-auto">
+                  <div className={showToPay ? "lg:min-w-[1420px]" : "lg:min-w-[1090px]"}>
+                    <TableHeader sortBy={sortBy} onSortChange={setSortBy} showToPay={showToPay} />
+                    <div className="h-px bg-white/[0.09]" />
+                    <LabelSections
+                      items={items}
+                      onCreateSplits={setSplitTarget}
+                      onEdit={setEditing}
+                      onInvite={setInviting}
+                      onDelete={setDeleting}
+                      onPermissions={canManagePermissionsColumn ? setPermissionsTarget : undefined}
+                    />
+                  </div>
+                </div>
                 <div className="h-px bg-white/[0.09]" />
                 <div className="px-5 py-3.5">
                   <span className="text-[12px] text-white/65">
@@ -435,43 +439,47 @@ function TableSkeleton({ showToPay }: { showToPay: boolean }) {
   const widths = ["w-[148px]", "w-[112px]", "w-[168px]", "w-[130px]"];
   return (
     <div className="glass overflow-hidden rounded-[28px]" aria-busy="true" aria-label="Cargando sellos">
-      <div className={`${labelsGrid(showToPay)} px-5 py-3`}>
-        <div className="min-w-0">
-          <ColumnLabel>SELLO</ColumnLabel>
-        </div>
-        {labelColumns(showToPay).map((column) => (
-          <div key={column.key} className={column.visibility}>
-            <ColumnLabel>{column.label}</ColumnLabel>
-          </div>
-        ))}
-        <div />
-      </div>
-      <div className="h-px bg-white/[0.09]" />
-      <div className="flex flex-col divide-y divide-white/[0.09]">
-        {widths.map((width, index) => (
-          <div key={width} className={`${labelsGrid(showToPay)} px-5 py-3.5`}>
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="h-[42px] w-[42px] flex-shrink-0 animate-pulse rounded-[14px] bg-white/[0.08]" />
-              <div className="flex flex-1 flex-col gap-2">
-                <div className={`h-2.5 animate-pulse rounded-full bg-white/[0.08] ${width}`} />
-                <div
-                  className={`h-2 animate-pulse rounded-full bg-white/[0.05] ${
-                    index % 2 ? "w-[84px]" : "w-[108px]"
-                  }`}
-                />
-              </div>
+      <div className="overflow-x-auto">
+        <div className={showToPay ? "lg:min-w-[1420px]" : "lg:min-w-[1090px]"}>
+          <div className={`${labelsGrid(showToPay)} px-5 py-3`}>
+            <div className="min-w-0">
+              <ColumnLabel>SELLO</ColumnLabel>
             </div>
             {labelColumns(showToPay).map((column) => (
               <div key={column.key} className={column.visibility}>
-                <div className="h-2.5 w-[70%] animate-pulse rounded-full bg-white/[0.08]" />
+                <ColumnLabel>{column.label}</ColumnLabel>
               </div>
             ))}
-            <div className="flex justify-end gap-1.5">
-              <div className="h-8 w-[92px] animate-pulse rounded-full bg-white/[0.08]" />
-              <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.08]" />
-            </div>
+            <div />
           </div>
-        ))}
+          <div className="h-px bg-white/[0.09]" />
+          <div className="flex flex-col divide-y divide-white/[0.09]">
+            {widths.map((width, index) => (
+              <div key={width} className={`${labelsGrid(showToPay)} px-5 py-3.5`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-[42px] w-[42px] flex-shrink-0 animate-pulse rounded-[14px] bg-white/[0.08]" />
+                  <div className="flex flex-1 flex-col gap-2">
+                    <div className={`h-2.5 animate-pulse rounded-full bg-white/[0.08] ${width}`} />
+                    <div
+                      className={`h-2 animate-pulse rounded-full bg-white/[0.05] ${
+                        index % 2 ? "w-[84px]" : "w-[108px]"
+                      }`}
+                    />
+                  </div>
+                </div>
+                {labelColumns(showToPay).map((column) => (
+                  <div key={column.key} className={column.visibility}>
+                    <div className="h-2.5 w-[70%] animate-pulse rounded-full bg-white/[0.08]" />
+                  </div>
+                ))}
+                <div className="flex justify-end gap-1.5">
+                  <div className="h-8 w-[92px] animate-pulse rounded-full bg-white/[0.08]" />
+                  <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.08]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

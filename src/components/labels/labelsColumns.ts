@@ -23,13 +23,13 @@ export type LabelSortBy =
  */
 const GRID_BASE =
   "grid items-center gap-3 grid-cols-[minmax(0,1fr)_110px_140px] " +
-  "md:grid-cols-[minmax(0,1fr)_80px_110px_152px] ";
+  "md:grid-cols-[minmax(0,1fr)_80px_110px_164px] ";
 
 export const labelsGrid = (showToPay: boolean): string =>
   GRID_BASE +
   (showToPay
-    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_104px_96px_108px_172px]"
-    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_172px]");
+    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_104px_96px_108px_184px]"
+    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_184px]");
 
 export interface LabelColumn {
   key: string;
