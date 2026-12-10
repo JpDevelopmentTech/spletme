@@ -1,10 +1,14 @@
+import { useCallback } from "react";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
-import type { PieChartEntry } from "@/types/analytics.types";
-import { AnalyticsPanel, CountryCode, PanelState } from "./AnalyticsPanel";
+import type { AnalyticsFilters, PieChartEntry } from "@/types/analytics.types";
+import { analyticsService } from "@/services/analyticsService";
+import { useExpandableAnalyticsList } from "@/hooks/useAnalytics";
+import { AnalyticsPanel, CountryCode, ExpandToggleButton, PanelState } from "./AnalyticsPanel";
 import { countryLabel } from "../analytics.utils";
 
 interface Props {
   data: PieChartEntry[];
+  filters: AnalyticsFilters;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
@@ -17,11 +21,17 @@ interface Props {
  * tantas categorías los ángulos ya no se comparan, y un ranking de barras sí.
  * El porcentaje es sobre esos diez, que es lo que devuelve el endpoint.
  */
-export default function CountryRanking({ data, loading, error, onRetry, filtered, onClearFilters }: Props) {
-  const max = data.length > 0 ? Math.max(...data.map((d) => d.value)) : 1;
+export default function CountryRanking({ data, filters, loading, error, onRetry, filtered, onClearFilters }: Props) {
+  const fetchAll = useCallback((f: AnalyticsFilters) => analyticsService.getRevenueByCountry(f, true), []);
+  const { items, expanded, loadingAll, errorAll, toggle } = useExpandableAnalyticsList(data, filters, fetchAll);
+  const canExpand = data.length >= 10 || data.some((entry) => entry.name === "Others");
+  const max = items.length > 0 ? Math.max(...items.map((d) => d.value)) : 1;
 
   return (
-    <AnalyticsPanel title="Países" subtitle="Top 10 por ingreso neto">
+    <AnalyticsPanel
+      title="Países"
+      subtitle={expanded ? "Todos los países por ingreso neto" : "Top 10 por ingreso neto"}
+    >
       <PanelState
         loading={loading}
         error={error}
@@ -32,7 +42,7 @@ export default function CountryRanking({ data, loading, error, onRetry, filtered
         height="h-[260px]"
       >
         <ol className="flex flex-col gap-3">
-          {data.map((entry, i) => {
+          {items.map((entry, i) => {
             const { code, name } = countryLabel(entry.name);
             return (
               <li key={entry.name} className="flex items-center gap-3">
@@ -61,6 +71,9 @@ export default function CountryRanking({ data, loading, error, onRetry, filtered
             );
           })}
         </ol>
+        {canExpand && (
+          <ExpandToggleButton expanded={expanded} loading={loadingAll} error={errorAll} onClick={toggle} />
+        )}
       </PanelState>
     </AnalyticsPanel>
   );

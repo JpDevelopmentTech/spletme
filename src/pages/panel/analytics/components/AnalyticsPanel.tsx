@@ -1,4 +1,4 @@
-import { CircleX, RotateCw, SearchX } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleX, Loader2, RotateCw, SearchX } from "lucide-react";
 
 interface AnalyticsPanelProps {
   title: string;
@@ -150,5 +150,47 @@ export function CountryCode({ code }: { code: string | null }) {
     <span className="flex-shrink-0 rounded-md bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-white/70">
       {code}
     </span>
+  );
+}
+
+interface ExpandToggleButtonProps {
+  expanded: boolean;
+  loading: boolean;
+  error: boolean;
+  onClick: () => void;
+}
+
+/** Botón inferior para desplegar o contraer el listado completo de un gráfico. */
+export function ExpandToggleButton({ expanded, loading, error, onClick }: ExpandToggleButtonProps) {
+  return (
+    <div className="mt-1 flex flex-col items-center gap-1.5 border-t border-white/[0.07] pt-3">
+      {error && (
+        <p className="text-[11.5px] text-[#FF8F92]">No se pudieron cargar todos los elementos.</p>
+      )}
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={loading}
+        aria-expanded={expanded}
+        className="glass-control inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 text-[12px] font-semibold text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 disabled:cursor-wait disabled:opacity-60"
+      >
+        {loading ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Cargando…
+          </>
+        ) : expanded ? (
+          <>
+            Ver menos
+            <ChevronUp className="h-3.5 w-3.5" />
+          </>
+        ) : (
+          <>
+            Ver más
+            <ChevronDown className="h-3.5 w-3.5" />
+          </>
+        )}
+      </button>
+    </div>
   );
 }

@@ -1,10 +1,14 @@
+import { useCallback } from "react";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
-import type { PieChartEntry } from "@/types/analytics.types";
-import { AnalyticsPanel, PanelState } from "./AnalyticsPanel";
+import type { AnalyticsFilters, PieChartEntry } from "@/types/analytics.types";
+import { analyticsService } from "@/services/analyticsService";
+import { useExpandableAnalyticsList } from "@/hooks/useAnalytics";
+import { AnalyticsPanel, ExpandToggleButton, PanelState } from "./AnalyticsPanel";
 import { displayName, formatPerThousand, perThousand, platformColor } from "../analytics.utils";
 
 interface Props {
   data: PieChartEntry[];
+  filters: AnalyticsFilters;
   loading: boolean;
   error: boolean;
   onRetry: () => void;
@@ -20,8 +24,12 @@ interface Props {
  * debajo: las cifras exactas se leen en la lista, y la barra cuenta la
  * proporción sin depender de comparar ángulos.
  */
-export default function StoreShare({ data, loading, error, onRetry, filtered, onClearFilters }: Props) {
-  const colored = data.map((entry, i) => ({
+export default function StoreShare({ data, filters, loading, error, onRetry, filtered, onClearFilters }: Props) {
+  const fetchAll = useCallback((f: AnalyticsFilters) => analyticsService.getRevenueByStore(f, true), []);
+  const { items, expanded, loadingAll, errorAll, toggle } = useExpandableAnalyticsList(data, filters, fetchAll);
+  const hasOthers = data.some((entry) => entry.name === "Others");
+
+  const colored = items.map((entry, i) => ({
     ...entry,
     label: displayName(entry.name),
     color: entry.name === "Others" ? "rgba(255,255,255,0.28)" : platformColor(entry.name, i),
@@ -67,6 +75,9 @@ export default function StoreShare({ data, loading, error, onRetry, filtered, on
             </li>
           ))}
         </ul>
+        {hasOthers && (
+          <ExpandToggleButton expanded={expanded} loading={loadingAll} error={errorAll} onClick={toggle} />
+        )}
       </PanelState>
     </AnalyticsPanel>
   );
