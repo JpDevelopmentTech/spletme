@@ -28,6 +28,7 @@ import { formatCurrency, formatStreams } from "@/utils/format.utils";
 import { SplitCoverageMeter } from "@/components/labels/SplitCoverageMeter";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { SongCollaboratorsCell } from "@/components/labels/SongCollaboratorsCell";
+import { SplitStatusBadge } from "@/components/music/SplitStatusBadge";
 import { personName } from "@/utils/collaborators.utils";
 import type { LabelSong } from "@/services/labels";
 import CreateSplitsByLabelModal from "@/components/modal/CreateSplitsByLabelModal";
@@ -666,9 +667,7 @@ function SongRow({ song }: { song: LabelSong }) {
             {percentage}%
           </span>
         ) : (
-          <span className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[11.5px] font-semibold text-white/50">
-            Sin split
-          </span>
+          <SplitStatusBadge hasSplit={false} />
         )}
       </div>
 

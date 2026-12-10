@@ -19,6 +19,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { CollaboratorAvatars } from "./CollaboratorAvatars";
 import { SongAlbumsBadge } from "./SongAlbumsBadge";
 import { SongLabelsBadge } from "./SongLabelsBadge";
+import { SplitStatusBadge } from "./SplitStatusBadge";
 import {
   PERMISSIONS_COLUMN,
   SONG_COLUMNS,
@@ -150,21 +151,7 @@ export function SongRow({
 
       {/* Estado */}
       <div className={visibility("status")}>
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1"
-          style={{ backgroundColor: split ? "rgba(69, 211, 154, 0.12)" : "rgba(255, 92, 0, 0.16)" }}
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: split ? "#45D39A" : "#FF8A3D" }}
-          />
-          <span
-            className="text-[11.5px] font-semibold"
-            style={{ color: split ? "#45D39A" : "#FF8A3D" }}
-          >
-            {split ? "Con split" : "Sin split"}
-          </span>
-        </span>
+        <SplitStatusBadge hasSplit={split} />
       </div>
 
       {/* Streams */}
