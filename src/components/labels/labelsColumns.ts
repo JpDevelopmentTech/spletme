@@ -28,8 +28,8 @@ const GRID_BASE =
 export const labelsGrid = (showToPay: boolean): string =>
   GRID_BASE +
   (showToPay
-    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_104px_96px_108px_172px]"
-    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_84px_108px_108px_172px]");
+    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_104px_96px_108px_172px]"
+    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_172px]");
 
 export interface LabelColumn {
   key: string;
@@ -50,7 +50,6 @@ export const LABEL_COLUMNS: LabelColumn[] = [
     sortKeys: ["coverage_asc"],
   },
   { key: "collaborators", label: "COLABORADORES", visibility: "hidden lg:flex" },
-  { key: "splitStatus", label: "SPLIT", visibility: "hidden lg:flex" },
   {
     key: "income",
     label: "INGRESOS",

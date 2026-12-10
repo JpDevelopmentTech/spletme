@@ -158,17 +158,6 @@ export function LabelRow({
         </span>
       </div>
 
-      {/* Estado del split */}
-      <div className={visibility("splitStatus")}>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-            item.splitActive ? "bg-[#45D39A]/[0.12] text-[#45D39A]" : "bg-white/[0.08] text-white/65"
-          }`}
-        >
-          {item.splitActive ? "Activo" : "Inactivo"}
-        </span>
-      </div>
-
       {/* Ingresos */}
       <div className={visibility("income")}>
         <span className="font-mono text-[14px] text-[#45D39A]">
