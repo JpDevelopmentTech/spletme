@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
 import ReactApexChart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
@@ -6,8 +6,6 @@ import es from "apexcharts/dist/locales/es.json";
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import type { DataPoint } from "@/hooks/useHomeDashboard";
 import { EASE_OUT, remainingDelay, useDashboardIntro, useReveal } from "./dashboardIntro";
-
-type Metric = "income" | "streams";
 
 interface PerformanceChartProps {
   points: DataPoint[];
@@ -19,37 +17,34 @@ interface PerformanceChartProps {
   at?: number;
 }
 
-const METRICS: { value: Metric; label: string }[] = [
-  { value: "income", label: "Ingresos" },
-  { value: "streams", label: "Streams" },
-];
-
 const AXIS_LABEL = { colors: "rgba(255,255,255,0.5)", fontSize: "11px" };
+const INCOME_COLOR = "#FF5C00";
+const STREAMS_COLOR = "#F7EDE6";
 
 /**
- * Evolución de los ingresos o de los streams en el periodo. Una serie a la vez:
- * con las dos juntas había dos ejes con escalas distintas y la lectura dependía
- * de adivinar cuál era cuál.
+ * Evolución conjunta de ingresos y streams en el periodo, manteniendo el estilo
+ * de área suave y los colores propios de cada serie.
  */
 export function PerformanceChart({ points, timeframe, loading = false, at = 0 }: PerformanceChartProps) {
-  const [metric, setMetric] = useState<Metric>("income");
   const reveal = useReveal(at);
   const intro = useDashboardIntro();
-  const isIncome = metric === "income";
   const daily = timeframe === "7d" || timeframe === "30d";
 
   const series = useMemo(
     () => [
       {
-        name: isIncome ? "Ingresos" : "Streams",
-        data: points.map((p) => (isIncome ? Number(p.income.toFixed(2)) : p.streams)),
+        name: "Ingresos",
+        data: points.map((p) => Number(p.income.toFixed(2))),
+      },
+      {
+        name: "Streams",
+        data: points.map((p) => p.streams),
       },
     ],
-    [points, isIncome],
+    [points],
   );
 
   const options: ApexOptions = useMemo(() => {
-    const formatValue = (val: number) => (isIncome ? formatCurrency(val) : `${formatStreams(val)} streams`);
     const formatDate = (iso: string) =>
       new Date(iso).toLocaleDateString("es", {
         timeZone: "UTC",
@@ -67,7 +62,7 @@ export function PerformanceChart({ points, timeframe, loading = false, at = 0 }:
         defaultLocale: "es",
         // En la entrada, la subida del área de ApexCharts acompaña al barrido de
         // abajo. Después, sus transiciones son las que cuentan qué cambió al
-        // pasar a otro periodo o a otra serie.
+        // pasar a otro periodo.
         animations: {
           enabled: !intro.reduced,
           easing: "easeout",
@@ -76,7 +71,7 @@ export function PerformanceChart({ points, timeframe, loading = false, at = 0 }:
           dynamicAnimation: { enabled: true, speed: 450 },
         },
       },
-      colors: [isIncome ? "#FF5C00" : "#F7EDE6"],
+      colors: [INCOME_COLOR, STREAMS_COLOR],
       stroke: { width: 2.5, curve: "smooth" },
       fill: {
         type: "gradient",
@@ -104,28 +99,48 @@ export function PerformanceChart({ points, timeframe, loading = false, at = 0 }:
         crosshairs: { show: true, stroke: { color: "rgba(255,255,255,0.5)", width: 1, dashArray: 0 } },
         tooltip: { enabled: false },
       },
-      yaxis: {
-        min: 0,
-        tickAmount: 3,
-        labels: {
-          style: AXIS_LABEL,
-          formatter: (val: number) => (isIncome ? `$${Math.round(val)}` : formatStreams(val)),
+      yaxis: [
+        {
+          seriesName: "Ingresos",
+          min: 0,
+          tickAmount: 3,
+          labels: {
+            style: AXIS_LABEL,
+            formatter: (val: number) => `$${Math.round(val)}`,
+          },
         },
-      },
+        {
+          seriesName: "Streams",
+          opposite: true,
+          min: 0,
+          tickAmount: 3,
+          labels: {
+            style: AXIS_LABEL,
+            formatter: (val: number) => formatStreams(val),
+          },
+        },
+      ],
       tooltip: {
+        shared: true,
         custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
           const point = points[dataPointIndex];
           if (!point) return "";
-          const value = isIncome ? point.income : point.streams;
-          return `<div class="glass-menu rounded-xl px-3 pb-2 pt-1.5">
+          return `<div class="glass-menu flex flex-col gap-1 rounded-xl px-3 pb-2.5 pt-2">
             <div class="text-[11px] text-white/65">${formatDate(point.date)}</div>
-            <div class="font-mono text-[15px] font-medium text-white">${formatValue(value)}</div>
+            <div class="flex items-center gap-2 font-mono text-[13.5px] font-medium text-white">
+              <span class="h-2 w-2 rounded-full" style="background-color:${INCOME_COLOR}"></span>
+              <span>${formatCurrency(point.income)}</span>
+            </div>
+            <div class="flex items-center gap-2 font-mono text-[13.5px] font-medium text-white">
+              <span class="h-2 w-2 rounded-full" style="background-color:${STREAMS_COLOR}"></span>
+              <span>${formatStreams(point.streams)} streams</span>
+            </div>
           </div>`;
         },
       },
       legend: { show: false },
     };
-  }, [points, isIncome, daily, intro.reduced]);
+  }, [points, daily, intro.reduced]);
 
   /**
    * El área se descubre de izquierda a derecha, en el sentido del tiempo: se lee
@@ -155,24 +170,18 @@ export function PerformanceChart({ points, timeframe, loading = false, at = 0 }:
         <div className="flex flex-col gap-0.5">
           <h2 className="font-display text-[19px] font-medium tracking-[-0.005em] text-white">Rendimiento</h2>
           <p className="text-[12.5px] text-white/65">
-            {isIncome ? "Ingresos" : "Streams"} por {daily ? "día" : "mes"}
+            Ingresos y streams por {daily ? "día" : "mes"}
           </p>
         </div>
-        <div className="flex items-center gap-0.5 rounded-full bg-black/[0.22] p-1">
-          {METRICS.map((option) => (
-            <button
-              key={option.value}
-              aria-pressed={metric === option.value}
-              onClick={() => setMetric(option.value)}
-              className={`rounded-full px-4 py-[7px] text-[12.5px] transition-colors ${
-                metric === option.value
-                  ? "bg-[#F7EDE6]/[0.92] font-semibold text-[#1C1D22]"
-                  : "font-medium text-white/80 hover:text-white"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-4 rounded-full bg-black/[0.22] px-4 py-2 text-[12px] font-medium text-white/85">
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: INCOME_COLOR }} />
+            Ingresos
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STREAMS_COLOR }} />
+            Streams
+          </span>
         </div>
       </div>
 
