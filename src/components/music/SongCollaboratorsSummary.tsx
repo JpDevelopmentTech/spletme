@@ -95,7 +95,7 @@ export function SongCollaboratorsSummary({ collaborators, onViewAll }: SongColla
                     color: active ? "#2FB37E" : "#FF5C00",
                   }}
                 >
-                  {active ? "Activo" : "Sin split"}
+                  {active ? "Con split" : "Sin split"}
                 </span>
               </span>
             </div>

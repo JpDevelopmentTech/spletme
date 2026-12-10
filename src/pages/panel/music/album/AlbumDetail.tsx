@@ -39,6 +39,7 @@ import { DetailTabs, type DetailTab } from "@/components/music/DetailTabs";
 import { MoneyWaterfall } from "@/components/music/MoneyWaterfall";
 import { MyShareCard } from "@/components/music/MyShareCard";
 import { SongLabelsBadge } from "@/components/music/SongLabelsBadge";
+import { SplitStatusBadge } from "@/components/music/SplitStatusBadge";
 import { MetricConsole, type MetricChannel } from "@/components/ui/MetricConsole";
 import { DetailSkeleton } from "@/components/music/DetailSkeleton";
 import Platforms from "../song/components/platforms";
@@ -737,19 +738,7 @@ function TracksTable({
                 </span>
 
                 <span className="w-[130px] flex-shrink-0">
-                  {hasSplit ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#45D39A]/[0.12] px-2.5 py-1">
-                      <Crown className="h-3 w-3 text-[#45D39A]" />
-                      <span className="text-[11px] font-semibold text-[#45D39A]">Reparte</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF5C00]/[0.16] px-2.5 py-1">
-                      <CircleAlert className="h-3 w-3 text-[#FF8A3D]" />
-                      <span className="text-[11px] font-semibold text-[#FF8A3D]">
-                        Sin asignar
-                      </span>
-                    </span>
-                  )}
+                  <SplitStatusBadge hasSplit={hasSplit} />
                 </span>
 
                 <span className="w-[56px] flex-shrink-0">
