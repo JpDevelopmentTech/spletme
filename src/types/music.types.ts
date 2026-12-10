@@ -54,6 +54,7 @@ export interface SongItem {
   totalStreams?: number;
   totalNetIncome?: number;
   totalGrossIncome?: number;
+  ownerEarnings?: number;
   percetaje?: number;
   artisticLabel?: string;
   label?: string;
