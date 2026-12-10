@@ -63,7 +63,7 @@ export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaborato
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-[22px] pb-5 pt-[18px]">
+      <div className="flex flex-col gap-5 px-[22px] pb-5 pt-[18px]">
         <div className="flex flex-col gap-2">
           <span className="font-mono text-[9.5px] font-medium tracking-[1.2px] text-white/65">
             CÓMO LO AÑADES

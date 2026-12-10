@@ -117,7 +117,8 @@ export function PlaceholderPeopleSection({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-[22px] pb-5 pt-[18px]">
+      <div className="px-[22px] pb-5 pt-[18px]">
+        <div className="flex w-full max-w-[460px] flex-col gap-5">
         {error && (
           <p className="flex items-start gap-2.5 rounded-[14px] border border-[#E5484D]/30 bg-[#E5484D]/[0.14] px-3.5 py-3 text-[12px] text-[#FF8F92]">
             <TriangleAlert className="mt-px h-4 w-4 flex-shrink-0" />
@@ -258,6 +259,7 @@ export function PlaceholderPeopleSection({
               ))}
             </ul>
           )}
+        </div>
         </div>
       </div>
 
