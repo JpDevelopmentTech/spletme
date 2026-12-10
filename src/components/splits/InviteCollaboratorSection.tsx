@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Mail, Hash, UserCog, UserPlus, AlertCircle } from "lucide-react";
 import SongService from "@/services/songs";
+import { CollaboratorsRoster, type RosterCollaborator } from "./CollaboratorsRoster";
 
 interface InviteCollaboratorSectionProps {
+  isOpen: boolean;
   songId: string;
+  existingCollaborators: Array<{ id?: string; email?: string | null }>;
   /** Tras añadirlo: el panel recarga la página para que aparezca en el reparto. */
   onAdded: () => void;
 }
@@ -29,7 +32,12 @@ const FIELD =
  * con la misma llamada: `SongService.addCollaborator` con el correo o el código.
  * El rol se elige igual que allí; tampoco allí viajaba en la petición.
  */
-export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaboratorSectionProps) {
+export function InviteCollaboratorSection({
+  isOpen,
+  songId,
+  existingCollaborators,
+  onAdded,
+}: InviteCollaboratorSectionProps) {
   const [method, setMethod] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -38,6 +46,29 @@ export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaborato
   const [error, setError] = useState<string | null>(null);
 
   const value = method === "email" ? email.trim() : code.trim();
+
+  const selectFromRoster = (collaborator: RosterCollaborator) => {
+    setError(null);
+    const normalizedValue = value.toLocaleLowerCase("es");
+    const isSame =
+      normalizedValue.length > 0 &&
+      (normalizedValue === collaborator.email.trim().toLocaleLowerCase("es") ||
+        normalizedValue === collaborator.id.trim().toLocaleLowerCase("es"));
+
+    if (isSame) {
+      setEmail("");
+      setCode("");
+      return;
+    }
+
+    if (collaborator.email) {
+      setMethod("email");
+      setEmail(collaborator.email);
+    } else {
+      setMethod("code");
+      setCode(collaborator.id);
+    }
+  };
 
   const addNewCollaborator = async () => {
     setError(null);
@@ -63,92 +94,101 @@ export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaborato
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-[22px] pb-5 pt-[18px]">
-        <div className="flex flex-col gap-2">
-          <span className="font-mono text-[9.5px] font-medium tracking-[1.2px] text-white/65">
-            CÓMO LO AÑADES
-          </span>
-          <div className="flex w-fit items-center gap-0.5 rounded-full bg-black/[0.22] p-1" role="group">
-            {(
-              [
-                ["email", "Por correo", Mail],
-                ["code", "Por código", Hash],
-              ] as const
-            ).map(([option, label, Icon]) => {
-              const active = method === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setMethod(option)}
-                  className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 ${
-                    active
-                      ? "bg-[#F7EDE6]/[0.92] font-semibold text-[#1C1D22]"
-                      : "font-medium text-white/80 hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {label}
-                </button>
-              );
-            })}
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-[22px] pb-5 pt-[18px] lg:flex-row lg:overflow-hidden">
+        <div className="flex shrink-0 flex-col gap-5 lg:w-[400px] lg:overflow-y-auto xl:w-[440px]">
+          <div className="flex flex-col gap-2">
+            <span className="font-mono text-[9.5px] font-medium tracking-[1.2px] text-white/65">
+              CÓMO LO AÑADES
+            </span>
+            <div className="flex w-fit items-center gap-0.5 rounded-full bg-black/[0.22] p-1" role="group">
+              {(
+                [
+                  ["email", "Por correo", Mail],
+                  ["code", "Por código", Hash],
+                ] as const
+              ).map(([option, label, Icon]) => {
+                const active = method === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setMethod(option)}
+                    className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 ${
+                      active
+                        ? "bg-[#F7EDE6]/[0.92] font-semibold text-[#1C1D22]"
+                        : "font-medium text-white/80 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
 
-        <div className="flex max-w-[460px] flex-col gap-3">
-          {method === "email" ? (
-            <label className="relative flex items-center">
-              <Mail className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                placeholder="Correo electrónico"
-                aria-label="Correo electrónico"
-                className={FIELD}
-              />
-            </label>
-          ) : (
-            <label className="relative flex items-center">
-              <Hash className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
-              <input
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Código de usuario"
-                aria-label="Código de usuario"
-                className={FIELD}
-              />
-            </label>
-          )}
+          <div className="flex flex-col gap-3">
+            {method === "email" ? (
+              <label className="relative flex items-center">
+                <Mail className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
+                <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  type="email"
+                  placeholder="Correo electrónico"
+                  aria-label="Correo electrónico"
+                  className={FIELD}
+                />
+              </label>
+            ) : (
+              <label className="relative flex items-center">
+                <Hash className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Código de usuario"
+                  aria-label="Código de usuario"
+                  className={FIELD}
+                />
+              </label>
+            )}
 
-          <label className="relative flex items-center">
-            <UserCog className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              aria-label="Rol"
-              className={`${FIELD} appearance-none ${role ? "" : "text-white/40"}`}
-            >
-              <option value="" disabled className="bg-[#2B1E17] text-white/60">
-                Seleccionar rol
-              </option>
-              {ROLES.map((option) => (
-                <option key={option.value} value={option.value} className="bg-[#2B1E17] text-white">
-                  {option.label}
+            <label className="relative flex items-center">
+              <UserCog className="pointer-events-none absolute left-4 h-4 w-4 text-white/40" />
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                aria-label="Rol"
+                className={`${FIELD} appearance-none ${role ? "" : "text-white/40"}`}
+              >
+                <option value="" disabled className="bg-[#2B1E17] text-white/60">
+                  Seleccionar rol
                 </option>
-              ))}
-            </select>
-          </label>
+                {ROLES.map((option) => (
+                  <option key={option.value} value={option.value} className="bg-[#2B1E17] text-white">
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2.5 rounded-[14px] border border-[#E5484D]/30 bg-[#E5484D]/[0.14] px-3 py-2.5">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FF8F92]" />
+              <span className="text-[11.5px] font-medium text-[#FF8F92]">{error}</span>
+            </div>
+          )}
         </div>
 
-        {error && (
-          <div className="flex max-w-[460px] items-center gap-2.5 rounded-[14px] border border-[#E5484D]/30 bg-[#E5484D]/[0.14] px-3 py-2.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#FF8F92]" />
-            <span className="text-[11.5px] font-medium text-[#FF8F92]">{error}</span>
-          </div>
-        )}
+        <CollaboratorsRoster
+          isOpen={isOpen}
+          existingCollaborators={existingCollaborators}
+          selectedValue={value}
+          onSelect={selectFromRoster}
+        />
       </div>
 
       <div className="h-px shrink-0 bg-white/[0.09]" />
