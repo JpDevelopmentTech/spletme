@@ -223,18 +223,18 @@ export function LabelRow({
         {coverage.complete ? (
           <span
             title="Todas las canciones de este sello tienen split"
-            className="hidden items-center gap-1.5 rounded-full bg-[#45D39A]/[0.12] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#45D39A] sm:flex"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#45D39A]/[0.12] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#45D39A] sm:flex"
           >
-            <Check className="h-3 w-3" />
+            <Check className="h-3 w-3 shrink-0" />
             Completo
           </span>
         ) : (
           <button
             onClick={() => onCreateSplits(item)}
             title={`Repartir las canciones de ${item.name}`}
-            className="hidden items-center gap-1.5 rounded-full border border-[#FF8A3D]/35 bg-[#FF5C00]/[0.16] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#FF9A5C] transition-colors hover:bg-[#FF5C00]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 sm:flex"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FF8A3D]/35 bg-[#FF5C00]/[0.16] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#FF9A5C] transition-colors hover:bg-[#FF5C00]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 sm:flex"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="h-3 w-3 shrink-0" />
             Crear splits
           </button>
         )}
