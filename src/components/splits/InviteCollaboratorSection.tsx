@@ -1,11 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Mail, Hash, UserCog, UserPlus, AlertCircle } from "lucide-react";
 import SongService from "@/services/songs";
+import type { RosterPick } from "./CollaboratorsRoster";
 
 interface InviteCollaboratorSectionProps {
   songId: string;
   /** Tras añadirlo: el panel recarga la página para que aparezca en el reparto. */
   onAdded: () => void;
+  /** Última elección en el roster del panel: rellena el correo o el código (o lo vacía). */
+  rosterPick?: RosterPick | null;
+  /** Avisa del correo o código escrito, para que el roster marque al elegido. */
+  onValueChange?: (value: string) => void;
 }
 
 const ROLES: { value: string; label: string }[] = [
@@ -29,7 +34,12 @@ const FIELD =
  * con la misma llamada: `SongService.addCollaborator` con el correo o el código.
  * El rol se elige igual que allí; tampoco allí viajaba en la petición.
  */
-export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaboratorSectionProps) {
+export function InviteCollaboratorSection({
+  songId,
+  onAdded,
+  rosterPick = null,
+  onValueChange,
+}: InviteCollaboratorSectionProps) {
   const [method, setMethod] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -38,6 +48,26 @@ export function InviteCollaboratorSection({ songId, onAdded }: InviteCollaborato
   const [error, setError] = useState<string | null>(null);
 
   const value = method === "email" ? email.trim() : code.trim();
+
+  useEffect(() => {
+    onValueChange?.(value);
+  }, [value, onValueChange]);
+
+  useEffect(() => {
+    if (!rosterPick) return;
+    setError(null);
+    const picked = rosterPick.collaborator;
+    if (!picked) {
+      setEmail("");
+      setCode("");
+    } else if (picked.email) {
+      setMethod("email");
+      setEmail(picked.email);
+    } else {
+      setMethod("code");
+      setCode(picked.id);
+    }
+  }, [rosterPick]);
 
   const addNewCollaborator = async () => {
     setError(null);

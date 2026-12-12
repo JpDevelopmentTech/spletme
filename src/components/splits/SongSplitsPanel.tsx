@@ -5,6 +5,7 @@ import { SplitsEditor } from "@/components/modal/SplitsModal";
 import { OwnerSplitEditor } from "@/pages/panel/music/song/components/ownerfrom";
 import { PlaceholderPeopleSection } from "@/components/collaborators/PlaceholderPeopleSection";
 import { InviteCollaboratorSection } from "./InviteCollaboratorSection";
+import { CollaboratorsRoster, type RosterCollaborator, type RosterPick } from "./CollaboratorsRoster";
 import { formatMonth } from "@/utils/splitPeriods.utils";
 import type { SplitData, SplitsModalProps } from "@/types";
 
@@ -128,6 +129,28 @@ export function SongSplitsPanel({
   }, [ownerSplit, collaborators.length, canEditOwnerSplit, canManageSplits, canInvite, canAddPlaceholders]);
 
   const [active, setActive] = useState<SplitsPanelSection>(initialSection);
+  const [inviteValue, setInviteValue] = useState("");
+  const [rosterPick, setRosterPick] = useState<RosterPick | null>(null);
+  const rosterSeq = useRef(0);
+
+  // El panel no se desmonta al cerrarse: sin esto, al reabrir el formulario
+  // volvería a rellenarse con la última persona elegida.
+  useEffect(() => {
+    if (isOpen) return;
+    setRosterPick(null);
+    setInviteValue("");
+  }, [isOpen]);
+
+  /** Elegir en el roster rellena el formulario; volver a pulsar al elegido lo vacía. */
+  const pickFromRoster = (collaborator: RosterCollaborator) => {
+    const current = inviteValue.toLocaleLowerCase("es");
+    const isSame =
+      current.length > 0 &&
+      (current === collaborator.email.trim().toLocaleLowerCase("es") ||
+        current === collaborator.id.trim().toLocaleLowerCase("es"));
+    rosterSeq.current += 1;
+    setRosterPick({ collaborator: isSame ? null : collaborator, seq: rosterSeq.current });
+  };
 
   // Cada vez que se abre, por la sección que se pidió (la del botón que lo abrió).
   useEffect(() => {
@@ -340,6 +363,8 @@ export function SongSplitsPanel({
                             <InviteCollaboratorSection
                               songId={songId}
                               onAdded={onCollaboratorAdded}
+                              rosterPick={rosterPick}
+                              onValueChange={setInviteValue}
                             />
                           </>
                         )}
@@ -368,7 +393,17 @@ export function SongSplitsPanel({
                         )}
                       </div>
 
-                      {/* Espacio derecho reservado para el próximo Roster */}
+                      {/* Columna derecha: roster de colaboradores para elegir a quién invitar */}
+                      {canInvite && (
+                        <div className="flex min-h-0 flex-1 flex-col border-t border-white/[0.09] px-[22px] py-5 lg:border-l lg:border-t-0">
+                          <CollaboratorsRoster
+                            isOpen={isOpen}
+                            existingCollaborators={collaborators}
+                            selectedValue={inviteValue}
+                            onSelect={pickFromRoster}
+                          />
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <>
