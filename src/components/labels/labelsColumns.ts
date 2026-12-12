@@ -16,20 +16,20 @@ export type LabelSortBy =
  * La rejilla es fluida: el sello absorbe el ancho sobrante y las columnas de
  * datos mantienen su tamaño. Las ocultas (`display: none`) no ocupan celda, así
  * que cada breakpoint declara solo las que se ven: móvil = sello + ingresos +
- * acciones; md suma canciones; lg suma cobertura, colaboradores, estado del split y ganancia del owner.
+ * acciones; md suma canciones; lg suma cobertura, colaboradores y ganancia del owner.
  *
  * «Mi porcentaje» y «A pagar» son datos del owner: solo existen en lg y solo si `showToPay`, así que
  * la rejilla tiene dos variantes y quien no es owner no deja una celda vacía.
  */
 const GRID_BASE =
   "grid items-center gap-3 grid-cols-[minmax(0,1fr)_110px_140px] " +
-  "md:grid-cols-[minmax(0,1fr)_80px_110px_152px] ";
+  "md:grid-cols-[minmax(0,1fr)_80px_110px_164px] ";
 
 export const labelsGrid = (showToPay: boolean): string =>
   GRID_BASE +
   (showToPay
-    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_104px_96px_108px_172px]"
-    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_172px]");
+    ? "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_104px_96px_108px_184px]"
+    : "lg:grid-cols-[minmax(150px,1fr)_76px_148px_96px_108px_108px_184px]");
 
 export interface LabelColumn {
   key: string;
