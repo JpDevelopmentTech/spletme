@@ -7,6 +7,7 @@ import { albumSplitCoverage, getAlbumLabels, getSongLabels, songLabelCount } fro
 import { CopyButton } from "@/components/ui/CopyButton";
 import { SplitCoverageBar } from "./SplitCoverageBar";
 import { SongLabelsBadge } from "./SongLabelsBadge";
+import { SplitStatusBadge } from "./SplitStatusBadge";
 import {
   ALBUM_COLUMNS,
   ALBUM_PERMISSIONS_COLUMN,
@@ -263,21 +264,7 @@ function TrackRow({
       </div>
 
       <div className={visibility("tracks")}>
-        <span
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1"
-          style={{ backgroundColor: hasSplit ? "rgba(69, 211, 154, 0.12)" : "rgba(255, 92, 0, 0.16)" }}
-        >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: hasSplit ? "#45D39A" : "#FF8A3D" }}
-          />
-          <span
-            className="text-[10.5px] font-semibold"
-            style={{ color: hasSplit ? "#45D39A" : "#FF8A3D" }}
-          >
-            {hasSplit ? "Split" : "Sin"}
-          </span>
-        </span>
+        <SplitStatusBadge hasSplit={hasSplit} compact />
       </div>
 
       <div className={visibility("coverage")}>
