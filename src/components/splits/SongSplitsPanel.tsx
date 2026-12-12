@@ -104,7 +104,7 @@ export function SongSplitsPanel({
       {
         key: "split",
         group: "SPLITS",
-        label: "Reparto",
+        label: "Splits",
         hint: `${collaborators.length} ${collaborators.length === 1 ? "persona" : "personas"}`,
         icon: <Users className="h-4 w-4" />,
         title: "Repartir los splits",
