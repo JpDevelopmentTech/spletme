@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Crown, Users, UserPlus, UserRoundPlus, X, Rocket, Lock } from "lucide-react";
+import { Crown, Users, UserPlus, X, Rocket, Lock } from "lucide-react";
 import { SplitsEditor } from "@/components/modal/SplitsModal";
 import { OwnerSplitEditor } from "@/pages/panel/music/song/components/ownerfrom";
 import { PlaceholderPeopleSection } from "@/components/collaborators/PlaceholderPeopleSection";
@@ -8,7 +8,7 @@ import { InviteCollaboratorSection } from "./InviteCollaboratorSection";
 import { formatMonth } from "@/utils/splitPeriods.utils";
 import type { SplitData, SplitsModalProps } from "@/types";
 
-export type SplitsPanelSection = "owner" | "split" | "invite" | "placeholders";
+export type SplitsPanelSection = "owner" | "split" | "invite";
 
 interface SongSplitsPanelProps {
   isOpen: boolean;
@@ -117,21 +117,11 @@ export function SongSplitsPanel({
         key: "invite",
         group: "PERSONAS",
         label: "Invitar",
-        hint: "Por correo o código",
+        hint: canAddPlaceholders ? "Correo, código o sin cuenta" : "Por correo o código",
         icon: <UserPlus className="h-4 w-4" />,
         title: "Añadir colaborador",
         description: "Elige cómo quieres agregar al colaborador al proyecto.",
-        allowed: canInvite,
-      },
-      {
-        key: "placeholders",
-        group: "PERSONAS",
-        label: "Sin cuenta",
-        hint: "Crear o añadir",
-        icon: <UserRoundPlus className="h-4 w-4" />,
-        title: "Añadir a alguien sin cuenta",
-        description: "Créala aquí o elígela entre las que ya tienes, y añádela a esta canción.",
-        allowed: canAddPlaceholders,
+        allowed: canInvite || canAddPlaceholders,
       },
     ];
     return all.filter((section) => section.allowed);
@@ -291,9 +281,7 @@ export function SongSplitsPanel({
                           className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${
                             selected
                               ? "bg-[#1C1D22]/10 text-[#1C1D22]"
-                              : section.key === "placeholders"
-                                ? "border border-dashed border-white/35 text-white/70"
-                                : "bg-white/[0.08] text-white/70"
+                              : "bg-white/[0.08] text-white/70"
                           }`}
                         >
                           {section.icon}
@@ -335,56 +323,95 @@ export function SongSplitsPanel({
                   hidden={!visible}
                   className={visible ? "flex min-h-0 flex-1 flex-col" : undefined}
                 >
-                  <div className="shrink-0 px-[22px] pt-5">
-                    <h3 className="font-display text-[17px] font-medium tracking-[-0.005em] text-white">
-                      {section.title}
-                    </h3>
-                    <p className="mt-0.5 text-[12px] text-white/60">{section.description}</p>
-                  </div>
+                  {section.key === "invite" ? (
+                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+                      {/* Columna izquierda: invitación y personas sin cuenta */}
+                      <div className="flex shrink-0 flex-col lg:min-h-0 lg:w-[504px] lg:overflow-y-auto">
+                        {canInvite && (
+                          <>
+                            <div className="shrink-0 px-[22px] pt-5">
+                              <h3 className="font-display text-[17px] font-medium tracking-[-0.005em] text-white">
+                                {section.title}
+                              </h3>
+                              <p className="mt-0.5 text-[12px] text-white/60">
+                                {section.description}
+                              </p>
+                            </div>
+                            <InviteCollaboratorSection
+                              songId={songId}
+                              onAdded={onCollaboratorAdded}
+                            />
+                          </>
+                        )}
 
-                  {section.key === "owner" && (
-                    <OwnerSplitEditor
-                      isOpen={isOpen}
-                      songId={songId}
-                      song={song}
-                      onSplitCreated={onOwnerSplitCreated}
-                      onCancel={onClose}
-                      onDone={onClose}
-                    />
-                  )}
+                        {canInvite && canAddPlaceholders && (
+                          <div className="h-px shrink-0 bg-white/[0.09]" />
+                        )}
 
-                  {section.key === "split" &&
-                    (splitsBlockedReason ? (
-                      <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-6 text-center">
-                        <span className="grid h-[52px] w-[52px] place-items-center rounded-[18px] bg-white/[0.08]">
-                          <Lock className="h-[22px] w-[22px] text-white/60" />
-                        </span>
-                        <p className="max-w-[360px] text-[13px] font-semibold text-white">
-                          {splitsBlockedReason}
-                        </p>
+                        {canAddPlaceholders && (
+                          <>
+                            <div className="shrink-0 px-[22px] pt-5">
+                              <h3 className="font-display text-[17px] font-medium tracking-[-0.005em] text-white">
+                                Añadir a alguien sin cuenta
+                              </h3>
+                              <p className="mt-0.5 text-[12px] text-white/60">
+                                Créala aquí o elígela entre las que ya tienes, y añádela a esta
+                                canción.
+                              </p>
+                            </div>
+                            <PlaceholderPeopleSection
+                              isOpen={isOpen}
+                              songId={songId}
+                              onAttached={onPlaceholderAttached}
+                            />
+                          </>
+                        )}
                       </div>
-                    ) : (
-                      <SplitsEditor
-                        collaborators={collaborators}
-                        songId={songId}
-                        showOwnerContext={showOwnerContext}
-                        releaseMonth={releaseMonth}
-                        isOpen={isOpen}
-                        onCancel={onClose}
-                        onSaved={onSplitsSaved}
-                      />
-                    ))}
 
-                  {section.key === "invite" && (
-                    <InviteCollaboratorSection songId={songId} onAdded={onCollaboratorAdded} />
-                  )}
+                      {/* Espacio derecho reservado para el próximo Roster */}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="shrink-0 px-[22px] pt-5">
+                        <h3 className="font-display text-[17px] font-medium tracking-[-0.005em] text-white">
+                          {section.title}
+                        </h3>
+                        <p className="mt-0.5 text-[12px] text-white/60">{section.description}</p>
+                      </div>
 
-                  {section.key === "placeholders" && (
-                    <PlaceholderPeopleSection
-                      isOpen={isOpen}
-                      songId={songId}
-                      onAttached={onPlaceholderAttached}
-                    />
+                      {section.key === "owner" && (
+                        <OwnerSplitEditor
+                          isOpen={isOpen}
+                          songId={songId}
+                          song={song}
+                          onSplitCreated={onOwnerSplitCreated}
+                          onCancel={onClose}
+                          onDone={onClose}
+                        />
+                      )}
+
+                      {section.key === "split" &&
+                        (splitsBlockedReason ? (
+                          <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-6 text-center">
+                            <span className="grid h-[52px] w-[52px] place-items-center rounded-[18px] bg-white/[0.08]">
+                              <Lock className="h-[22px] w-[22px] text-white/60" />
+                            </span>
+                            <p className="max-w-[360px] text-[13px] font-semibold text-white">
+                              {splitsBlockedReason}
+                            </p>
+                          </div>
+                        ) : (
+                          <SplitsEditor
+                            collaborators={collaborators}
+                            songId={songId}
+                            showOwnerContext={showOwnerContext}
+                            releaseMonth={releaseMonth}
+                            isOpen={isOpen}
+                            onCancel={onClose}
+                            onSaved={onSplitsSaved}
+                          />
+                        ))}
+                    </>
                   )}
                 </section>
               );
