@@ -172,6 +172,7 @@ export default function Analytics() {
             />
             <StoreShare
               data={charts.data.stores}
+              filters={filters}
               loading={charts.loading}
               error={charts.error}
               onRetry={charts.retry}
@@ -188,6 +189,7 @@ export default function Analytics() {
             />
             <CountryRanking
               data={charts.data.countries}
+              filters={filters}
               loading={charts.loading}
               error={charts.error}
               onRetry={charts.retry}

@@ -110,6 +110,72 @@ export function useAnalytics(filters: AnalyticsFilters): AnalyticsOverview {
   return { kpis, charts, tops, historical, catalog };
 }
 
+export interface ExpandableAnalyticsList {
+  items: PieChartEntry[];
+  expanded: boolean;
+  loadingAll: boolean;
+  errorAll: boolean;
+  toggle: () => void;
+}
+
+/**
+ * Expande una gráfica agrupada (Tiendas / Países) repitiendo la consulta con
+ * `all=true` y manteniendo los mismos filtros activos. Al cambiar los filtros
+ * vuelve al estado resumido.
+ */
+export function useExpandableAnalyticsList(
+  defaultData: PieChartEntry[],
+  filters: AnalyticsFilters,
+  fetchAll: (filters: AnalyticsFilters) => Promise<PieChartEntry[]>,
+): ExpandableAnalyticsList {
+  const [expanded, setExpanded] = useState(false);
+  const [allData, setAllData] = useState<PieChartEntry[] | null>(null);
+  const [loadingAll, setLoadingAll] = useState(false);
+  const [errorAll, setErrorAll] = useState(false);
+  const requestId = useRef(0);
+  const filterKey = JSON.stringify(filters);
+
+  useEffect(() => {
+    requestId.current += 1;
+    setExpanded(false);
+    setAllData(null);
+    setLoadingAll(false);
+    setErrorAll(false);
+  }, [filterKey, defaultData]);
+
+  const toggle = useCallback(async () => {
+    if (expanded) {
+      setExpanded(false);
+      return;
+    }
+    if (allData) {
+      setExpanded(true);
+      return;
+    }
+    const current = ++requestId.current;
+    setLoadingAll(true);
+    setErrorAll(false);
+    try {
+      const result = await fetchAll(filters);
+      if (current !== requestId.current) return;
+      setAllData(result);
+      setExpanded(true);
+    } catch {
+      if (current === requestId.current) setErrorAll(true);
+    } finally {
+      if (current === requestId.current) setLoadingAll(false);
+    }
+  }, [expanded, allData, fetchAll, filters]);
+
+  return {
+    items: expanded && allData ? allData : defaultData,
+    expanded,
+    loadingAll,
+    errorAll,
+    toggle,
+  };
+}
+
 /**
  * Listado paginado de una pestaña. Al cambiar los filtros vuelve a la primera
  * página: la página 7 de otro filtro no significa nada en este.
