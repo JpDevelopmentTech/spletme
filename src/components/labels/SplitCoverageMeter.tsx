@@ -7,6 +7,10 @@ interface SplitCoverageMeterProps {
   className?: string;
   /** Sobre el vidrio oscuro de la lista; los detalles de sello siguen en claro. */
   onGlass?: boolean;
+  /** Texto cuando `total === 0`. */
+  emptyLabel?: string;
+  /** Texto cuando `complete === true`. */
+  completeLabel?: string;
 }
 
 /**
@@ -21,6 +25,8 @@ export function SplitCoverageMeter({
   variant = "bar",
   className = "",
   onGlass = false,
+  emptyLabel = "Sin canciones que repartir",
+  completeLabel,
 }: SplitCoverageMeterProps) {
   const { percentage, total, withSplits, complete } = coverage;
   const empty = total === 0;
@@ -28,9 +34,9 @@ export function SplitCoverageMeter({
   const color = complete ? (onGlass ? "#45D39A" : "#2FB37E") : onGlass ? "#FF8A3D" : "#FF5C00";
   const quiet = onGlass ? "rgba(255, 255, 255, 0.5)" : "#A6AAB2";
   const label = empty
-    ? "Sin canciones que repartir"
+    ? emptyLabel
     : complete
-      ? `Las ${total} canciones tienen split`
+      ? (completeLabel ?? `Las ${total} canciones tienen split`)
       : `${withSplits} de ${total} con split`;
 
   if (variant === "inline") {
