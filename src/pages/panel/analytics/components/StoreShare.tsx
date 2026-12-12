@@ -3,6 +3,7 @@ import { formatCurrency, formatStreams } from "@/utils/format.utils";
 import type { AnalyticsFilters, PieChartEntry } from "@/types/analytics.types";
 import { analyticsService } from "@/services/analyticsService";
 import { useExpandableAnalyticsList } from "@/hooks/useAnalytics";
+import { useCollapsedHeight } from "@/hooks/useCollapsedHeight";
 import { AnalyticsPanel, ExpandToggleButton, PanelState } from "./AnalyticsPanel";
 import { displayName, formatPerThousand, perThousand, platformColor } from "../analytics.utils";
 
@@ -28,6 +29,7 @@ export default function StoreShare({ data, filters, loading, error, onRetry, fil
   const fetchAll = useCallback((f: AnalyticsFilters) => analyticsService.getRevenueByStore(f, true), []);
   const { items, expanded, loadingAll, errorAll, toggle } = useExpandableAnalyticsList(data, filters, fetchAll);
   const hasOthers = data.some((entry) => entry.name === "Others");
+  const list = useCollapsedHeight<HTMLUListElement>(expanded);
 
   const colored = items.map((entry, i) => ({
     ...entry,
@@ -60,7 +62,11 @@ export default function StoreShare({ data, filters, loading, error, onRetry, fil
           ))}
         </div>
 
-        <ul className="mt-4 flex flex-col divide-y divide-white/[0.07]">
+        <ul
+          ref={list.ref}
+          className={`mt-4 flex flex-col divide-y divide-white/[0.07] ${expanded ? "hidden-scroll overflow-y-auto" : ""}`}
+          style={{ maxHeight: list.maxHeight }}
+        >
           {colored.map((entry) => (
             <li key={entry.name} className="flex items-center gap-3 py-2.5">
               <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: entry.color }} />

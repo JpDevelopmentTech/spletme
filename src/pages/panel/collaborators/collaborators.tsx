@@ -26,6 +26,7 @@ import {
   type PaymentTarget,
 } from "@/components/modal/CollaboratorPaymentModal";
 import { AddCollaboratorSidebar } from "./components/AddCollaboratorSidebar";
+import { CreateCollaboratorSplitModal } from "@/components/collaborators/split/CreateCollaboratorSplitModal";
 import { collaboratorColor } from "@/utils/collaborators.utils";
 import { formatCurrency } from "@/utils/format.utils";
 import LocalStorageService from "@/services/localstorage";
@@ -84,6 +85,7 @@ export default function Collaborators() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [globalPermissionsOpen, setGlobalPermissionsOpen] = useState(false);
   const [defaultsOpen, setDefaultsOpen] = useState(false);
+  const [splitFor, setSplitFor] = useState<Collaborator | null>(null);
 
   const currentUser = LocalStorageService.getItem("user");
   const isOwnerAccount = viewerIsStrictOwner(currentUser);
@@ -280,6 +282,7 @@ export default function Collaborators() {
                 loading={sharedSongs.loading}
                 failed={sharedSongs.failed}
                 onRetry={sharedSongs.retry}
+                onCreateSplit={canAddCollaborator ? () => setSplitFor(focused) : undefined}
               />
             </>
           ) : (
@@ -319,6 +322,15 @@ export default function Collaborators() {
       )}
 
       {defaultsOpen && <PermissionsDefaultsModal onClose={() => setDefaultsOpen(false)} />}
+
+      {splitFor && (
+        <CreateCollaboratorSplitModal
+          collaborator={splitFor}
+          color={colorOf(splitFor.id)}
+          showOwnerContext={isOwnerAccount}
+          onClose={() => setSplitFor(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ChevronDown, ChevronRight, Music, TriangleAlert } from "lucide-react";
+import { ArrowDown, ChevronDown, ChevronRight, Music, Plus, TriangleAlert } from "lucide-react";
 import { avatarTextColor } from "@/utils/collaborators.utils";
 import { formatCurrency, formatStreams } from "@/utils/format.utils";
 import type { SharedSong } from "@/hooks/useCollaboratorSongs";
@@ -16,6 +16,8 @@ interface CollaboratorSongsPanelProps {
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
+  /** Abre «Nuevo split» con esta persona. Sin él no se ofrece (no puede repartir). */
+  onCreateSplit?: () => void;
 }
 
 /** Las que se ven de entrada; el resto se despliega. */
@@ -42,6 +44,7 @@ export function CollaboratorSongsPanel({
   loading,
   failed,
   onRetry,
+  onCreateSplit,
 }: CollaboratorSongsPanelProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -62,7 +65,7 @@ export function CollaboratorSongsPanel({
         >
           {collaborator.initials}
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h2
             id="shared-songs-title"
             className="truncate font-display text-[19px] font-medium tracking-[-0.005em] text-white"
@@ -74,6 +77,18 @@ export function CollaboratorSongsPanel({
             {view === "out" ? "mayor saldo por pagar primero" : "más ingreso primero"}
           </p>
         </div>
+        {onCreateSplit && (
+          <button
+            type="button"
+            onClick={onCreateSplit}
+            className="glass-control flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-[11px] text-[12.5px] font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:bg-white/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5C00]/70 active:scale-[0.97]"
+          >
+            <Plus className="h-[15px] w-[15px] text-[#FF8A3D]" />
+            <span>
+              Nuevo split<span className="hidden sm:inline"> en otras canciones</span>
+            </span>
+          </button>
+        )}
       </header>
 
       {failed ? (

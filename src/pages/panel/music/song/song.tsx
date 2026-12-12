@@ -20,8 +20,7 @@ import LocalStorageService from "@/services/localstorage";
 import {
   resolveIsOwner,
   describeSplitScope,
-  getSongLabels,
-  songLabelCount,
+  songLabelGroups,
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
@@ -35,7 +34,7 @@ import { DetailTabs, type DetailTab } from "@/components/music/DetailTabs";
 import { MoneyWaterfall } from "@/components/music/MoneyWaterfall";
 import { MyShareCard } from "@/components/music/MyShareCard";
 import { SongAlbumsChip } from "@/components/music/SongAlbumsChip";
-import { SongLabelsBadge } from "@/components/music/SongLabelsBadge";
+import { SongLabelsIndicator } from "@/components/music/SongLabelsIndicator";
 import { MetricConsole, type MetricChannel } from "@/components/ui/MetricConsole";
 import { DetailSkeleton } from "@/components/music/DetailSkeleton";
 import Table from "./components/table";
@@ -256,7 +255,12 @@ export default function Song() {
                 loading={songAlbums.loading}
                 fallbackUpc={song?.upc}
               />
-              <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
+              {songLabelGroups(song).total > 0 && (
+                <>
+                  <span className="text-white/40">·</span>
+                  <SongLabelsIndicator {...songLabelGroups(song)} variant="inline" />
+                </>
+              )}
               {releaseDate && (
                 <>
                   <span className="text-white/40">·</span>

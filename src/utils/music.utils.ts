@@ -217,3 +217,24 @@ export function describeSplitScope(
 /** Enlace al detalle de un álbum por su UPC. */
 export const albumHref = (upc?: string): string =>
   `/panel/album/upc/${encodeURIComponent(upc ?? "")}`;
+
+/**
+ * Sellos de una canción separados por origen: el que trae el reporte del
+ * distribuidor (`artisticLabel`, siempre uno como mucho) y los personalizados
+ * del usuario que lo agrupan (`labelNames`). El total suma los dos, que es la
+ * respuesta a «¿en cuántos sellos está?».
+ */
+export const songLabelGroups = (
+  item: (WithLabels & { artisticLabel?: string | null }) | null | undefined,
+): { artistic: string | null; custom: string[]; customCount: number; total: number } => {
+  const artistic = item?.artisticLabel?.trim() || null;
+  const custom = getSongLabels(item).filter((name) => name !== artistic);
+  const customCount = Math.max(custom.length, item?.labelCount ?? 0);
+  return { artistic, custom, customCount, total: customCount + (artistic ? 1 : 0) };
+};
+
+/** Detalle de un sello del distribuidor; la página acepta el nombre y redirige al id. */
+export const artisticLabelHref = (name: string): string => `/panel/labels/${encodeURIComponent(name)}`;
+
+/** Detalle de un sello personalizado, que se direcciona por nombre. */
+export const customLabelHref = (name: string): string => `/panel/labels/custom/${encodeURIComponent(name)}`;

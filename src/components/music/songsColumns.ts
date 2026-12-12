@@ -23,8 +23,8 @@ const GRID_BASE =
 export const songsGrid = (showOwnerEarnings: boolean): string =>
   GRID_BASE +
   (showOwnerEarnings
-    ? "lg:grid-cols-[minmax(150px,1fr)_112px_148px_96px_104px_120px_112px_120px_72px_112px]"
-    : "lg:grid-cols-[minmax(150px,1fr)_112px_148px_96px_104px_120px_120px_72px_112px]");
+    ? "lg:grid-cols-[minmax(150px,1fr)_112px_148px_96px_104px_120px_112px_120px_120px_112px]"
+    : "lg:grid-cols-[minmax(150px,1fr)_112px_148px_96px_104px_120px_120px_120px_112px]");
 
 export interface SongColumn {
   key: string;

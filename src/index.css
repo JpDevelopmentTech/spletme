@@ -102,6 +102,62 @@
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 
+/* Lista que se recorre con scroll sin mostrar la barra: la usan los paneles
+   de Analíticas al desplegar «Ver más» sin crecer la tarjeta. */
+.hidden-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hidden-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Cambio de paso en el modal «Nuevo split»: el paso nuevo entra con un
+   desplazamiento corto. Con movimiento reducido solo cambia la opacidad. */
+.split-step-in {
+  animation: split-step-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes split-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-step-in {
+    animation-name: split-step-fade;
+  }
+}
+
+@keyframes split-step-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Paneles anclados a un botón (sellos de una canción): crecen desde su botón,
+   no desde el centro. El origen lo pone el componente según abra arriba o
+   abajo. Con movimiento reducido solo cambia la opacidad. */
+.popover-in {
+  animation: popover-in 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popover-in {
+    animation-name: split-step-fade;
+  }
+}
+
 /* Tooltip del gráfico de Rendimiento: ApexCharts pinta su propia caja; se
    vacía para que solo se vea el contenido personalizado en vidrio. */
 .chart-glass .apexcharts-tooltip {

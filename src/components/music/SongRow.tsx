@@ -5,8 +5,7 @@ import {
   hasOwnerSplit,
   countAssignedSplits,
   countTotalSplits,
-  getSongLabels,
-  songLabelCount,
+  songLabelGroups,
   getSongReleaseDate,
   formatReleaseDate,
 } from "@/utils/music.utils";
@@ -19,7 +18,7 @@ import {
 import { formatStreams, formatCurrency } from "@/utils/format.utils";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { SongAlbumsBadge } from "./SongAlbumsBadge";
-import { SongLabelsBadge } from "./SongLabelsBadge";
+import { SongLabelsIndicator } from "./SongLabelsIndicator";
 import { SplitStatusBadge } from "./SplitStatusBadge";
 import { SplitCoverageMeter } from "@/components/labels/SplitCoverageMeter";
 import { SONG_COLUMNS, songsGrid } from "./songsColumns";
@@ -218,7 +217,7 @@ export function SongRow({
 
       {/* Sellos */}
       <div className={visibility("labels")}>
-        <SongLabelsBadge labels={getSongLabels(song)} count={songLabelCount(song)} />
+        <SongLabelsIndicator {...songLabelGroups(song)} variant="cell" />
       </div>
 
       {/* Acciones: botón de permisos en lugar de split, ojo y flecha */}

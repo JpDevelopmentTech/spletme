@@ -232,7 +232,7 @@ export function SongsView({
   return (
     <div className="glass overflow-hidden rounded-[28px]">
       <div className="overflow-x-auto">
-        <div className={showOwnerEarnings ? "lg:min-w-[1370px]" : "lg:min-w-[1244px]"}>
+        <div className={showOwnerEarnings ? "lg:min-w-[1418px]" : "lg:min-w-[1292px]"}>
           <div className={`${songsGrid(showOwnerEarnings)} bg-black/[0.08] px-5 py-3`}>
             <div className="flex min-w-0">
               <ColumnButton
@@ -332,7 +332,7 @@ function SongsSkeleton() {
   return (
     <div className="glass overflow-hidden rounded-[28px]" aria-busy="true">
       <div className="overflow-x-auto">
-        <div className={showOwner ? "lg:min-w-[1370px]" : "lg:min-w-[1244px]"}>
+        <div className={showOwner ? "lg:min-w-[1418px]" : "lg:min-w-[1292px]"}>
           <div className={`${songsGrid(showOwner)} bg-black/[0.08] px-5 py-3`}>
             <ColumnLabel>CANCIÓN</ColumnLabel>
             {columns.map((column) => (
